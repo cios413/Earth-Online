@@ -2,7 +2,7 @@
 
 ## Delivered behavior
 
-- The existing ARCore scene, session/camera and raw YOLOv8-Pose decoder are reused.
+- The existing ARCore scene, session/camera and YOLO26n-Pose decoder are reused.
 - Automatic low-frequency person detection runs before any click and exposes
   clickable candidate boxes with separate IDs.
 - A short click on a tracked person activates that person's 2D cartoon and

@@ -297,7 +297,7 @@ namespace EarthOL.ARCore
                 PersonDetectionState.WaitingForCamera => "等待相机",
                 PersonDetectionState.SearchingForPeople => "搜索人物",
                 PersonDetectionState.BuildingShowcase => "生成模型",
-                PersonDetectionState.Error => "识别错误",
+                PersonDetectionState.Error => manager.RecoveringFromRuntimeError ? "识别异常，自动重试" : "识别错误",
                 _ => "运行中"
             };
             string text = $"{state}   人物 {manager.TrackedPersonCount}   " +

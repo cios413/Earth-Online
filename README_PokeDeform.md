@@ -190,25 +190,21 @@ Unity.exe -batchmode -quit -projectPath "<工程路径>" -buildTarget Android ^
 
 # 克隆后如何继续加工（必读）
 
-## 1. 必做：导出模型权重（权重未入库）
+## 1. YOLO26 模型
 
-`Assets/Resources/Models/yolov8n.onnx` **不在仓库里**（12 MB 二进制，避免拖慢拉取）。拉下来后先导出：
+实时人物检测使用仓库内的 `Assets/Resources/Models/yolo26n-pose-raw.onnx`，展示模型分割使用
+`Assets/Resources/Models/yolo26n-person-seg.onnx`。两者都由 Unity Sentis 加载。
+
+重新导出人物分割模型时，使用官方 YOLO26n-Seg 权重和专用导出脚本：
 
 ```powershell
-pip install ultralytics
-yolo export model=yolov8n.pt format=onnx opset=9 imgsz=416 simplify=True
-copy yolov8n.onnx "Assets\Resources\Models\yolov8n.onnx"
+uv run --python 3.11 --with "ultralytics==8.4.0" --with onnx `
+  Tools/export_yolo26_seg.py .\yolo26n-seg.pt
 ```
 
-**三个参数不能改**，否则 Barracuda 导入失败：
-
-| 参数 | 值 | 原因 |
-| --- | --- | --- |
-| `opset` | **9** | YOLOv8 默认 opset 12 的算子 Barracuda 2.0.0 不支持 |
-| `simplify` | **True** | 简化后的图才能被 Barracuda 导入 |
-| `imgsz` | **416** | 必须与 `YoloPersonDetector.InputSize` 一致，改尺寸要两边同步 |
-
-`com.unity.barracuda` 必须是 **2.0.0**（3.0 已移除 ONNX 导入）。
+导出脚本固定输入为 `416×416`、ONNX opset 12，并输出未经 NMS 的 YOLO26 框、分数、mask 系数和原型张量，
+与 `PersonPhotoSegmenter` 的解码布局对应。官方权重来源为
+https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n-seg.pt。
 
 ## 2. 必做：换成自己的 Vuforia License Key
 

@@ -54,6 +54,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b2200000000000000000000000000001, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+  enableAccountSystem: 1
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

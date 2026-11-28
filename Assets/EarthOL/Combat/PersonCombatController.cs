@@ -193,6 +193,7 @@ namespace EarthOL.Combat
                 !m_Rounds.TryGetValue(hit.personId, out var round)) return false;
             if (!round.TryApply(hit, attack, m_Combo, m_Damage, Time.unscaledTime, UnityEngine.Random.value, out var outcome)) return false;
             NotifyHealthDamaged(round);
+            if (outcome.Critical) PlayCriticalHaptic();
             m_FeedbackPoint = hit.viewportPoint;
             m_FeedbackColor = outcome.Critical ? new Color(1f, .45f, .18f) : Color.white;
             m_Feedback = (outcome.Critical ? "暴击 " : "") + "−" + outcome.AppliedDamage.ToString("0.#") +
@@ -206,6 +207,41 @@ namespace EarthOL.Combat
                 Defeated?.Invoke(round);
             }
             return true;
+        }
+
+        static void PlayCriticalHaptic()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var vibrator = activity.Call<AndroidJavaObject>("getSystemService", "vibrator"))
+                using (var effectType = new AndroidJavaClass("android.os.VibrationEffect"))
+                using (var effect = effectType.CallStatic<AndroidJavaObject>("createWaveform",
+                    new long[] { 0, 75, 45, 130 }, new int[] { 0, 190, 0, 255 }, -1))
+                using (var attributesBuilder = new AndroidJavaObject("android.media.AudioAttributes$Builder"))
+                {
+                    if (vibrator == null || !vibrator.Call<bool>("hasVibrator"))
+                    {
+                        Debug.LogWarning("[CombatHaptics] This device does not report a vibrator.");
+                        return;
+                    }
+                    attributesBuilder.Call<AndroidJavaObject>("setUsage", 14); // AudioAttributes.USAGE_GAME
+                    attributesBuilder.Call<AndroidJavaObject>("setContentType", 4); // CONTENT_TYPE_SONIFICATION
+                    using (var attributes = attributesBuilder.Call<AndroidJavaObject>("build"))
+                        vibrator.Call("vibrate", effect, attributes);
+                    Debug.Log("[CombatHaptics] Critical-hit vibration requested.");
+                }
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning("[CombatHaptics] Native vibration failed, using Unity fallback: " + exception.Message);
+                Handheld.Vibrate();
+            }
+#else
+            Handheld.Vibrate();
+#endif
         }
 
         void OnInteraction(PersonInteractionHit hit) => Confirm(hit, true);
