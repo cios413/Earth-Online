@@ -91,6 +91,7 @@ namespace EarthOL.ARCore
             PersonDeformer.enabled = false;
             CombatController = gameObject.AddComponent<PersonCombatController>();
             CombatController.Configure(ARCamera, PersonTracking, PersonDeformer, ThrowController, swipeDeform);
+            m_Overlay.WireSettlement();
             CartoonCanvas.PersonStickerDisplayed += OnPersonStickerDisplayed;
             CombatController.Defeated += OnPersonDefeated;
             CombatController.RoundRestarted += OnRoundRestarted;

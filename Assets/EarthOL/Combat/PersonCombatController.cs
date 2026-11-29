@@ -112,6 +112,7 @@ namespace EarthOL.Combat
         public IReadOnlyDictionary<int, CombatRound> Rounds => m_Rounds;
         public event Action<AttackOutcome> AttackResolved;
         public event Action<CombatRound> Defeated;
+        public event Action<CombatRound> ResultReady;
         public event Action<int> RoundRestarted;
         public event Action ContinueOtherPersons;
 
@@ -346,6 +347,7 @@ namespace EarthOL.Combat
                 m_Result = m_Results.Dequeue();
                 m_ResultScroll = Vector2.zero;
                 CancelGesture(); m_Surface?.EndPointer(); m_Thrower?.CancelGesture();
+                ResultReady?.Invoke(m_Result);
             }
         }
 
@@ -552,7 +554,6 @@ namespace EarthOL.Combat
                 GUI.DrawTexture(new Rect(m_HoldPoint.x - heldSize * .5f, Screen.height - m_HoldPoint.y - heldSize * .5f, heldSize, heldSize),
                     m_Thrower.SelectedProjectilePreview, ScaleMode.ScaleToFit, true);
             }
-            if (m_Active && m_Result != null) DrawModal(text);
         }
 
         void DrawHealth(CombatRound round, GUIStyle text)
@@ -679,32 +680,6 @@ namespace EarthOL.Combat
             GUI.color = previous;
         }
 
-        void DrawModal(GUIStyle text)
-        {
-            if (m_Result == null) return;
-            Color old = GUI.color;
-            if (resultArtwork != null) GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), resultArtwork, ScaleMode.ScaleAndCrop, true);
-            else
-            {
-                GUI.color = resultModalOverlayColor;
-                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-                GUI.color = old;
-            }
-            text.normal.textColor = resultTextColor;
-            text.font = Resources.Load<Font>("Fonts/JT171");
-            float width = Mathf.Min(Screen.width * .86f, 780f);
-            float x = (Screen.width - width) * .5f;
-            var button = new GUIStyle(GUI.skin.button) { fontSize = text.fontSize };
-            text.wordWrap = true;
-            float by = Screen.height-Mathf.Max(Screen.safeArea.yMin,16f)-ButtonHeight-16f;
-            DrawResultContent(new Rect(x,Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f),width,
-                by-Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f)-16f),text);
-            GUI.backgroundColor = resultButtonColor;
-            if (GUI.Button(new Rect(x, by, width, ButtonHeight), resultButtonText, button))
-            { DismissResult(); m_UiFrame = Time.frameCount; ContinueOtherPersons?.Invoke(); }
-            GUI.backgroundColor = Color.white;
-        }
-
         void DismissResult()
         {
             if (m_Result != null) m_Snapshots?.Release(m_Result.Snapshot);
@@ -713,44 +688,12 @@ namespace EarthOL.Combat
             ResetRounds();
         }
 
-        void DrawResultContent(Rect area, GUIStyle text)
+        public void RestartOrContinue()
         {
-            float width = area.width-24f;
-            var snapshot = m_Result.Snapshot;
-            float photoHeight = Mathf.Min(Screen.height*.36f,width*.94f);
-            var counts = new Dictionary<string,int>();
-            foreach (var record in m_Result.History)
-            {
-                string name = record.Definition.DisplayName+record.Definition.ItemName;
-                counts[name] = counts.TryGetValue(name,out int count) ? count+1 : 1;
-            }
-            string summary = "";
-            foreach (var pair in counts) summary += pair.Key+" ×"+pair.Value+"   ";
-            float heading = text.lineHeight*2, caption = text.lineHeight*2+12;
-            string stats = "攻击 "+m_Result.History.Count+" 次    最高连击 "+m_Result.BestCombo+
-                "\n暴击 "+m_Result.CriticalCount+" 次    有效伤害 "+m_Result.TotalDamage.ToString("0.#");
-            float statsHeight = text.CalcHeight(new GUIContent(stats),width)+18;
-            float summaryHeight = Mathf.Max(text.lineHeight*2,text.CalcHeight(new GUIContent(summary),width));
-            m_ResultScroll = GUI.BeginScrollView(area,m_ResultScroll,
-                new Rect(0,0,width,heading+photoHeight+caption+statsHeight+summaryHeight+20));
-            if (youWinArtwork != null)
-            {
-                float winWidth = Mathf.Min(width * .8f, 520f);
-                GUI.DrawTexture(new Rect((width - winWidth) * .5f, 0f, winWidth, heading), youWinArtwork, ScaleMode.ScaleToFit, true);
-            }
-            else GUI.Label(new Rect(0,0,width,heading),"人物 "+m_Result.PersonId+" · 战斗结算",text);
-            var photoRect = new Rect(0,heading,width,photoHeight);
-            Color old = GUI.color;
-            GUI.color = resultPhotoBgColor; GUI.DrawTexture(photoRect,Texture2D.whiteTexture); GUI.color = old;
-            if (snapshot?.Image != null) GUI.DrawTexture(photoRect,snapshot.Image,ScaleMode.ScaleToFit,false);
-            else GUI.Label(photoRect,snapshot?.State == CombatSnapshotState.Failed ? "本回合截图失败" : "本回合暂无截图",text);
-            string status = snapshot?.Image == null ? "人物贴图截图" :
-                string.IsNullOrEmpty(snapshot.SavedPath) ? "人物贴图截图 · 保存失败" : "人物贴图截图 · 已保存";
-            float y = photoRect.yMax;
-            GUI.Label(new Rect(0,y,width,caption),status,text); y += caption;
-            GUI.Label(new Rect(0,y,width,statsHeight),stats,text); y += statsHeight;
-            GUI.Label(new Rect(0,y,width,summaryHeight),summary,text);
-            GUI.EndScrollView();
+            if (m_Result == null) return;
+            DismissResult();
+            m_UiFrame = Time.frameCount;
+            ContinueOtherPersons?.Invoke();
         }
 
         void OnDisable() => m_Snapshots?.Clear();

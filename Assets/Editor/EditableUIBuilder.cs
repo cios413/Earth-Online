@@ -88,6 +88,7 @@ namespace EarthOL.EditorTools
             BuildModeSelectPrefab(overwrite);
             BuildScreenshotPreviewPrefab(overwrite);
             BuildProfileCenterPrefab(overwrite);
+            BuildSettlementPrefab(overwrite);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -266,6 +267,14 @@ namespace EarthOL.EditorTools
             var controller = go.AddComponent<EarthOL.Profile.ProfileCenterController>();
             controller.BuildUi();
             SavePrefab(go, "ProfileCenter", overwrite);
+        }
+
+        static void BuildSettlementPrefab(bool overwrite)
+        {
+            var go = new GameObject("Settlement");
+            var controller = go.AddComponent<EarthOL.ARCore.SettlementUI>();
+            controller.BuildUi();
+            SavePrefab(go, "Settlement", overwrite);
         }
 
         static void BuildScreenshotPreviewPrefab(bool overwrite)

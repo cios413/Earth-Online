@@ -26,6 +26,7 @@ namespace EarthOL.ARCore
         ModeSelectUI m_ModeSelect;
         GameHudUI m_Hud;
         ModeTransition m_Transition;
+        SettlementUI m_Settlement;
 
         [Header("HUD · 顶部按钮文案与文字色")]
         [SerializeField] Color buttonTextColor = Color.white;
@@ -140,6 +141,7 @@ namespace EarthOL.ARCore
             m_ModeSelect = CreateModeSelect();
             m_Hud = CreateGameHud();
             m_Transition = gameObject.AddComponent<ModeTransition>();
+            m_Settlement = CreateSettlement();
         }
 
         ModeSelectUI CreateModeSelect()
@@ -176,6 +178,24 @@ namespace EarthOL.ARCore
             ui.ShowcaseClicked += ToggleShowcaseSidebar;
             ui.Hide();
             return ui;
+        }
+
+        SettlementUI CreateSettlement()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/Settlement");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<SettlementUI>()
+                : new GameObject("Settlement UI").AddComponent<SettlementUI>();
+            ui.Bind();
+            ui.RestartClicked += () => m_Bootstrap?.CombatController?.RestartOrContinue();
+            ui.Hide();
+            return ui;
+        }
+
+        public void WireSettlement()
+        {
+            if (m_Settlement != null && m_Bootstrap != null && m_Bootstrap.CombatController != null)
+                m_Bootstrap.CombatController.ResultReady += m_Settlement.Show;
         }
 
         void ApplyConfig(OverlayHudConfig config)
