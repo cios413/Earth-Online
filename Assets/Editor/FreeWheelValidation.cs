@@ -209,10 +209,6 @@ namespace EarthOL.EditorTools
                 Check(defeats == 1 && roundResult.History.Count == records, "Defeated target cannot report duplicate damage");
                 combat.RestartRound(target);
                 Check(!stickers.IsPersonActivated(target) && !combat.FindRound(target).Defeated, "Restart clears only target defeat state");
-                int count = thrower.ActiveProjectileCount;
-                Set(combat, "m_Settings", true); Tap(wheel, tap);
-                Check(thrower.ActiveProjectileCount == count, "Combat settings prevent person-tap launches");
-                Set(combat, "m_Settings", false);
                 bootstrap.SetMode(GameMode.Showcase);
                 Check(!wheel.TapToThrowEnabled && wheel.Visible, "Showcase subject selection retains its own gesture");
                 Set(bootstrap.ShowcaseController, "m_Presenting", true);

@@ -1,3 +1,4 @@
+using EarthOL.BodyThrow;
 using EarthOL.Deform;
 using UnityEngine;
 
@@ -47,7 +48,7 @@ namespace EarthOL.Detect
         [SerializeField] private bool isolateOverlays = false;
 
         IObjectDetector detector;
-        YoloPersonDetector m_Person;
+        PersonTrackingManager m_PersonTracking;
         DetectedObject[] m_Detections = new DetectedObject[0];
         Rect[] m_MarkerRects = new Rect[0];
 
@@ -101,10 +102,9 @@ namespace EarthOL.Detect
             m_Frame = new Texture2D(captureWidth, captureHeight, TextureFormat.RGBA32, false);
             m_Pixels = new Color32[captureWidth * captureHeight];
 
-            m_Person = new YoloPersonDetector();
-            StartCoroutine(m_Person.Load());
+            m_PersonTracking = FindObjectOfType<PersonTrackingManager>();
 
-            Debug.Log($"[Detect] 扫描启动：人=YOLOv8n(320) 物体={detector.Name}，最多 {maxObjects} 个，间隔 {scanInterval:F1}s");
+            Debug.Log($"[Detect] 扫描启动：人=共享人体跟踪 物体={detector.Name}，最多 {maxObjects} 个，间隔 {scanInterval:F1}s");
         }
 
         void OnDestroy()
@@ -135,6 +135,9 @@ namespace EarthOL.Detect
         {
             if (m_Camera == null || m_Target == null) return;
 
+            if (m_PersonTracking == null)
+                m_PersonTracking = FindObjectOfType<PersonTrackingManager>();
+
             // 把 AR 相机的画面（含 ARCore 摄像头背景）抓到一张小图上。
             // 抓帧时 cullingMask 置 0：稍微把"我们自己的 3D 叠加物"排除掉，
             // 否则卡片/锚点/投掷物会被一起拍进去污染识别。
@@ -159,10 +162,8 @@ namespace EarthOL.Detect
             // 物体：不再自动识别（方案 B），改由手指点选
             var objects = System.Array.Empty<DetectedObject>();
 
-            // 人：YOLO（416，只取 person 类）
-            var persons = m_Person != null && m_Person.Ready
-                ? m_Person.DetectPersons(m_Pixels, captureWidth, captureHeight, maxObjects)
-                : System.Array.Empty<DetectedObject>();
+            // 人：复用共享人体跟踪（PersonTrackingManager），不再单独跑一套 YOLO。
+            var persons = ReadSharedPersons(maxObjects);
 
             m_Detections = MergePeopleAndObjects(persons, objects, maxObjects);
             watch.Stop();
@@ -178,15 +179,38 @@ namespace EarthOL.Detect
             }
 
             string personState;
-            if (m_Person == null) personState = "未创建";
-            else if (m_Person.Ready) personState = "就绪";
-            else personState = string.IsNullOrEmpty(m_Person.Error) ? "加载中" : "失败";
+            if (m_PersonTracking == null) personState = "未找到共享跟踪";
+            else if (m_PersonTracking.Count > 0) personState = "就绪";
+            else personState = "等待";
 
             StatusText = $"人检测：{personState}　检出人：{persons.Length}　耗时：{watch.ElapsedMilliseconds}ms　" +
                          $"选中：{(HasSelection ? "已选中" : "未选中")}";
 
             // 选中的物体如果这次扫描不在了，就取消选中
             if (m_SelectedIndex >= m_Detections.Length) m_SelectedIndex = -1;
+        }
+
+        /// <summary>把共享人体跟踪（PersonTrackingManager）的结果转成检测候选。</summary>
+        DetectedObject[] ReadSharedPersons(int maxResults)
+        {
+            if (m_PersonTracking == null) return System.Array.Empty<DetectedObject>();
+
+            var persons = m_PersonTracking.Persons;
+            var result = new System.Collections.Generic.List<DetectedObject>(
+                Mathf.Min(maxResults, persons.Count));
+
+            foreach (var person in persons)
+            {
+                if (result.Count >= maxResults) break;
+                result.Add(new DetectedObject
+                {
+                    label = "人",
+                    rect = person.screenRect,
+                    confidence = person.trackingConfidence
+                });
+            }
+
+            return result.ToArray();
         }
 
         // ---------------------------------------------------------------- 点选

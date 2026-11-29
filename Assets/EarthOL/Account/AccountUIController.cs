@@ -364,7 +364,7 @@ namespace EarthOL.Account
             }
         }
 
-        void Logout()
+        public void Logout()
         {
             m_ReturnToSelection?.Invoke();
             m_Auth.SignOut();

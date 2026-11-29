@@ -30,6 +30,7 @@ namespace EarthOL.Combat
         readonly Dictionary<int, CombatSnapshot> m_Snapshots = new Dictionary<int, CombatSnapshot>();
         readonly WaitForEndOfFrame m_EndOfFrame = new WaitForEndOfFrame();
         string m_SaveDirectory;
+        public EarthOL.Profile.GameScreenshotStore GameScreenshots { get; set; }
         public string SaveDirectory => m_SaveDirectory ?? Path.Combine(Application.persistentDataPath,"CombatSnapshots");
 
         public CombatSnapshot Schedule(int personId, int token, int session)
@@ -60,8 +61,14 @@ namespace EarthOL.Combat
 
         IEnumerator CaptureFrame(CombatSnapshot snapshot)
         {
+            EarthOL.Profile.GameScreenshotStore.HideUiForCapture = true;
+            yield return null;
             yield return m_EndOfFrame;
-            if (!Owns(snapshot) || snapshot.State != CombatSnapshotState.Capturing) yield break;
+            if (!Owns(snapshot) || snapshot.State != CombatSnapshotState.Capturing)
+            {
+                EarthOL.Profile.GameScreenshotStore.HideUiForCapture = false;
+                yield break;
+            }
             Texture2D image = null;
             try
             {
@@ -73,6 +80,7 @@ namespace EarthOL.Combat
                 snapshot.State = CombatSnapshotState.Failed; snapshot.Error = error.Message;
                 Debug.LogWarning("[CombatSnapshot] 截图失败："+error.Message);
             }
+            EarthOL.Profile.GameScreenshotStore.HideUiForCapture = false;
             if (image != null) CompleteCapture(snapshot,image);
         }
 
@@ -97,6 +105,7 @@ namespace EarthOL.Combat
                 Debug.LogWarning("[CombatSnapshot] 图片已截取，但保存失败："+error.Message);
             }
             snapshot.State = CombatSnapshotState.Captured;
+            GameScreenshots?.AddImage(image);
         }
 
         public void CancelPending(CombatSnapshot snapshot)

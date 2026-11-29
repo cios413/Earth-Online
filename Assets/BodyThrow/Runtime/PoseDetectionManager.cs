@@ -40,6 +40,12 @@ namespace EarthOL.BodyThrow
         bool m_Enabled, m_HasPreviousGray, m_Paused;
         bool m_ShowcaseBuilding;
         Coroutine m_ModelLoadCoroutine;
+        Coroutine m_AutomaticRecoveryCoroutine;
+        int m_AutomaticRecoveryAttempts;
+        float m_AutomaticRecoveryWindowStart = -1f;
+        const int MaximumAutomaticRecoveryAttempts = 2;
+        const float AutomaticRecoveryWindowSeconds = 20f;
+        const float AutomaticRecoveryDelaySeconds = .8f;
         long m_ModelLoadStarted;
         bool m_ReadbackPending, m_ReadbackFlow, m_UseAsyncReadback;
         float m_ReadbackTimestamp, m_ReadbackStarted;
@@ -68,6 +74,7 @@ namespace EarthOL.BodyThrow
         public PersonDetectionState State { get; private set; } = PersonDetectionState.Stopped;
         public bool DetectionEnabled => m_Enabled;
         public bool ShowcaseBuilding => m_ShowcaseBuilding;
+        public bool RecoveringFromRuntimeError => m_AutomaticRecoveryCoroutine != null;
         public float DetectionFramesPerSecond { get => detectionFramesPerSecond; set => detectionFramesPerSecond = Mathf.Clamp(value, 1f, 15f); }
         public float FlowFramesPerSecond { get => flowFramesPerSecond; set => flowFramesPerSecond = Mathf.Clamp(value, 5f, 30f); }
         public int CaptureMaxSide { get => captureMaxSide; set => captureMaxSide = Mathf.Clamp(value, 128, 640); }
@@ -106,6 +113,8 @@ namespace EarthOL.BodyThrow
 
         public void StartDetection()
         {
+            CancelAutomaticRecovery();
+            ResetAutomaticRecovery();
             if (!BeginDetectionSession()) return;
             var load = m_Detector.Load();
             while (load.MoveNext()) { }
@@ -114,6 +123,8 @@ namespace EarthOL.BodyThrow
 
         public void StartDetectionScheduled()
         {
+            CancelAutomaticRecovery();
+            ResetAutomaticRecovery();
             if (!BeginDetectionSession()) return;
             m_ModelLoadCoroutine = StartCoroutine(LoadDetectionScheduled());
         }
@@ -160,6 +171,7 @@ namespace EarthOL.BodyThrow
 
         public void StopDetection()
         {
+            CancelAutomaticRecovery();
             m_Enabled = false;
             if (m_ModelLoadCoroutine != null)
             {
@@ -302,9 +314,7 @@ namespace EarthOL.BodyThrow
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
-                RecordDiagnostic("detection_error", flush: true, error: exception.ToString());
-                StopDetection(); State = PersonDetectionState.Error;
+                HandleDetectionFailure(exception);
             }
             if (now >= m_NextLog)
             {
@@ -317,6 +327,58 @@ namespace EarthOL.BodyThrow
                     $"tracks={TrackedPersonCount} monoMB={ManagedMemoryBytes / 1048576f:F1} frameGC={FrameGcBytes}");
                 m_MaxFrameMilliseconds = m_MaxScheduleMilliseconds = 0f;
             }
+        }
+
+        void HandleDetectionFailure(Exception exception)
+        {
+            Debug.LogException(exception);
+            RecordDiagnostic("detection_error", flush: true, error: exception.ToString());
+            float now = Time.realtimeSinceStartup;
+            if (m_AutomaticRecoveryWindowStart < 0f ||
+                now - m_AutomaticRecoveryWindowStart >= AutomaticRecoveryWindowSeconds)
+            {
+                m_AutomaticRecoveryWindowStart = now;
+                m_AutomaticRecoveryAttempts = 0;
+            }
+
+            bool canRecover = m_AutomaticRecoveryAttempts < MaximumAutomaticRecoveryAttempts;
+            m_AutomaticRecoveryAttempts++;
+            StopDetection();
+            State = PersonDetectionState.Error;
+            if (!canRecover)
+            {
+                RecordDiagnostic("recovery_exhausted", elapsedMs: m_AutomaticRecoveryAttempts,
+                    error: exception.Message, flush: true);
+                Debug.LogError("[PersonDetection] Automatic recovery attempts exhausted. Start detection manually to retry.");
+                return;
+            }
+
+            RecordDiagnostic("recovery_scheduled", elapsedMs: m_AutomaticRecoveryAttempts,
+                error: exception.Message, flush: true);
+            m_AutomaticRecoveryCoroutine = StartCoroutine(RetryDetectionAfterDelay());
+        }
+
+        IEnumerator RetryDetectionAfterDelay()
+        {
+            yield return new WaitForSecondsRealtime(AutomaticRecoveryDelaySeconds);
+            m_AutomaticRecoveryCoroutine = null;
+            if (!isActiveAndEnabled || m_Enabled) yield break;
+            Debug.Log("[PersonDetection] Retrying detection after a runtime error.");
+            RecordDiagnostic("recovery_started", flush: true);
+            StartDetectionScheduled();
+        }
+
+        void CancelAutomaticRecovery()
+        {
+            if (m_AutomaticRecoveryCoroutine == null) return;
+            StopCoroutine(m_AutomaticRecoveryCoroutine);
+            m_AutomaticRecoveryCoroutine = null;
+        }
+
+        void ResetAutomaticRecovery()
+        {
+            m_AutomaticRecoveryAttempts = 0;
+            m_AutomaticRecoveryWindowStart = -1f;
         }
 
         static float TargetFrameSeconds => 1f / (Application.targetFrameRate > 0 ? Application.targetFrameRate : 30);

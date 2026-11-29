@@ -1,6 +1,8 @@
 using System.Collections;
+using EarthOL.Account;
 using EarthOL.BodyThrow;
 using EarthOL.Combat;
+using EarthOL.Profile;
 using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.SpatialTracking;
@@ -43,6 +45,8 @@ namespace EarthOL.ARCore
         public int SessionVersion { get; private set; }
         public PersonCombatController CombatController { get; private set; }
         public FreeModeWheel FreeWheel { get; private set; }
+        public GameScreenshotStore ScreenshotStore { get; private set; }
+        public ProfileCenterController ProfileCenter { get; private set; }
         bool m_EntryRequested;
         ARCoreModeOverlay m_Overlay;
         ARSession m_Session;
@@ -83,8 +87,7 @@ namespace EarthOL.ARCore
             var swipeDeform = gameObject.AddComponent<SwipeDeformController>();
             swipeDeform.Configure(PersonDeformer);
             ShowcaseController.SetDeformationSource(PersonDeformer);
-            ShowcaseController.ProjectileChanged += OnShowcaseProjectileChanged;
-            ShowcaseController.ProjectileCleared += OnShowcaseProjectileCleared;
+            ShowcaseController.CollectionChanged += OnShowcaseCollectionChanged;
             PersonDeformer.enabled = false;
             CombatController = gameObject.AddComponent<PersonCombatController>();
             CombatController.Configure(ARCamera, PersonTracking, PersonDeformer, ThrowController, swipeDeform);
@@ -95,6 +98,16 @@ namespace EarthOL.ARCore
             FreeWheel = gameObject.AddComponent<FreeModeWheel>();
             FreeWheel.Configure(this);
             ThrowController.InteractionConfirmed += OnPersonImpact;
+            ScreenshotStore = gameObject.AddComponent<GameScreenshotStore>();
+            var combatSnapshots = GetComponent<EarthOL.Combat.CombatSnapshotCapture>();
+            if (combatSnapshots != null) combatSnapshots.GameScreenshots = ScreenshotStore;
+            var preview = new GameObject("Screenshot Preview").AddComponent<ScreenshotPreviewController>();
+            preview.Configure(ScreenshotStore);
+            preview.BuildUi();
+            ProfileCenter = new GameObject("Profile Center").AddComponent<ProfileCenterController>();
+            ProfileCenter.Configure(PlayerDataService.Instance, AuthenticationManager.Instance,
+                CombatController, ScreenshotStore, preview);
+            ProfileCenter.BuildUi();
             var light = new GameObject("ARCore Light").AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.1f;
@@ -118,6 +131,8 @@ namespace EarthOL.ARCore
             CartoonCanvas.DrawPersonMarkers = false;
             m_Overlay.SelectFeature(GameMode.Deform);
             FreeWheel.SetExpanded(false);
+            ShowcaseController.SetInteractionEnabled(true);
+            ThrowController.SyncShowcaseEntries(ShowcaseController.Entries);
             if (startPersonDetection) DetectionManager.StartDetectionScheduled();
         }
 
@@ -228,7 +243,7 @@ namespace EarthOL.ARCore
             bool deform = mode == GameMode.Deform;
             CurrentMode = mode;
             if (ClickController != null) ClickController.enabled = mode == GameMode.Sticker;
-            if (ShowcaseController != null) ShowcaseController.SetInteractionEnabled(mode == GameMode.Showcase);
+            if (ShowcaseController != null) ShowcaseController.SetInteractionEnabled(true);
             if (ThrowController != null)
             {
                 ThrowController.SetInteractionEnabled(true);
@@ -270,6 +285,14 @@ namespace EarthOL.ARCore
             StartCoroutine(RestartDetection());
         }
 
+        /// <summary>回到“显示所有人物框、点击选择目标”的状态，并重启识别。</summary>
+        public void RestartToSelection()
+        {
+            if (!RuntimeReady || !SessionActive) return;
+            CombatController?.ResetRounds();
+            StartCoroutine(RestartDetection());
+        }
+
         IEnumerator RestartDetection()
         {
             // Defer one frame so the heavy model reload does not stall the OnGUI button callback.
@@ -277,12 +300,12 @@ namespace EarthOL.ARCore
             DetectionManager.StopDetection();
             DetectionManager.StartDetectionScheduled();
         }
-        void OnShowcaseProjectileChanged(GameObject source, Texture2D preview)
+        void OnShowcaseCollectionChanged()
         {
-            ThrowController.SetShowcaseProjectile(source, preview);
+            ThrowController.SyncShowcaseEntries(ShowcaseController.Entries);
             FreeWheel.ResetInteraction();
+            FreeWheel.RefreshThumbnails();
         }
-        void OnShowcaseProjectileCleared() => ThrowController.ClearShowcaseProjectile();
 
         void ResetFeatureEffects()
         {
@@ -326,8 +349,7 @@ namespace EarthOL.ARCore
             }
             if (ShowcaseController != null)
             {
-                ShowcaseController.ProjectileChanged -= OnShowcaseProjectileChanged;
-                ShowcaseController.ProjectileCleared -= OnShowcaseProjectileCleared;
+                ShowcaseController.CollectionChanged -= OnShowcaseCollectionChanged;
             }
             if (ThrowController != null) ThrowController.InteractionConfirmed -= OnPersonImpact;
             if (DetectionManager != null) DetectionManager.DetectionStopping -= ResetFeatureEffects;

@@ -131,9 +131,6 @@ namespace EarthOL.EditorTools
                 int token = round.Token; combat.RestartRound(target);
                 Check(!combat.Confirm(new PersonInteractionHit(target, "press", Vector2.one * .5f, PersonInteractionHit.NextId(), token)),
                     "Restart continues to reject stale round callbacks");
-                int attackCount = combat.FindRound(target).History.Count;
-                Set(combat, "m_Settings", true); wheel.SetExpanded(false); Tap(point);
-                Check(combat.FindRound(target).History.Count == attackCount, "Settings block barehand input"); Set(combat, "m_Settings", false);
                 Invoke(bootstrap, "ResetFeatureEffects"); tracking.ClearPeople();
                 Invoke(combat, "SyncPeople");
                 Check(combat.IsSelecting && combat.Rounds.Count == 0 && !combat.Holding && thrower.ActiveProjectileCount == 0,

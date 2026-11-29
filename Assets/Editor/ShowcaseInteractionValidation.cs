@@ -108,11 +108,11 @@ namespace EarthOL.EditorTools
                 var pose = PersonPoseData.FromDetection(PersonSystemValidation.FullPose(), 1f);
                 var showcaseMesh = PersonPhotoSilhouetteBuilder.Build(pose, photo, new Rect(.25f, .02f, .5f, .92f));
                 Set(showcase, "m_Photo", photo); Set(showcase, "m_ModelMesh", showcaseMesh);
-                Invoke(showcase, "CreateModelObject"); Invoke(showcase, "SaveProjectileSlot");
-                var saved = showcase.SavedProjectileSource;
+                Invoke(showcase, "CreateModelObject"); Invoke(showcase, "AddToCollection");
+                var saved = showcase.Entries[0].ProjectileSource;
                 var mesh = saved.GetComponent<MeshFilter>().sharedMesh;
                 var material = saved.GetComponent<Renderer>().sharedMaterial;
-                var snapshot = showcase.SavedProjectilePreview;
+                var snapshot = showcase.Entries[0].Preview;
                 Check(mesh.subMeshCount == 1 && mesh.vertexCount == showcaseMesh.vertexCount / 2 && mesh.bounds.size.z == 0f,
                     "Projectile must be a single planar silhouette surface, not the inflated showcase mesh");
                 Check(snapshot != photo && material.mainTexture == snapshot &&
@@ -166,14 +166,14 @@ namespace EarthOL.EditorTools
                     "Reverse face shows the same photo and brightness mirrored through the sheet; changed pixels=" + backDifferences);
                 var thrower = root.AddComponent<Person3DThrowController>();
                 thrower.Configure(camera, tracking, Resources.Load<BodyProjectileCatalog>("Throwables/Catalog"));
-                thrower.SetInteractionEnabled(true); thrower.SetShowcaseProjectile(saved, snapshot);
+                thrower.SetInteractionEnabled(true); thrower.SyncShowcaseEntries(showcase.Entries);
                 thrower.SelectProjectile(thrower.ShowcaseProjectileIndex);
                 Vector2 center = camera.ViewportToScreenPoint(new Vector3(.5f, .5f, 0));
                 Check(thrower.TryThrowFromWheel(center, center), "Saved sheet launches using the shared throw path");
                 Invoke(showcase, "DestroyModel");
                 Check(photo == null && snapshot != null && material.mainTexture == snapshot,
                     "Closing showcase keeps the projectile photo alive");
-                showcase.ClearSavedProjectile(); thrower.ClearShowcaseProjectile();
+                showcase.ClearCollection(); thrower.ClearShowcaseProjectile();
                 Check(snapshot != null && mesh != null && material != null,
                     "Clearing or replacing the slot preserves assets referenced by an in-flight sheet");
                 Object.DestroyImmediate(renderModel);

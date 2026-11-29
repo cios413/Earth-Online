@@ -3,9 +3,38 @@ using EarthOL.Deform;
 using UnityEngine;
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.IO;
 
 namespace EarthOL.BodyThrow
 {
+    /// <summary>一个已生成的人物展示模型（老鼠干）收藏条目，背包和侧边栏共用。</summary>
+    public sealed class ShowcaseEntry
+    {
+        public string Id { get; }
+        public GameObject ProjectileSource { get; internal set; }
+        public Texture2D Preview { get; internal set; }
+        public Mesh ModelMesh { get; internal set; }
+        internal PersonShowcaseController.SavedProjectileAssets Assets;
+        internal ShowcaseEntry(string id) { Id = id; }
+    }
+
+    [Serializable]
+    internal sealed class ShowcaseMeshData
+    {
+        public Vector3[] vertices;
+        public Vector2[] uv;
+        public Vector2[] photoUv;
+        public int[] triangles;
+        public int[] backTriangles;
+    }
+
+    [Serializable]
+    internal sealed class ShowcaseIndexData
+    {
+        public List<string> ids = new List<string>();
+    }
+
     [DisallowMultipleComponent]
     public sealed class PersonShowcaseController : MonoBehaviour
     {
@@ -47,13 +76,15 @@ namespace EarthOL.BodyThrow
         IEnumerator m_PreviewBuild;
         Vector2 m_BuildPosition;
         bool m_PresentWhenReady;
+        bool m_PressTracking;
+        int m_PressPersonId = -1;
+        float m_PressStart;
+        ShowcaseEntry m_CurrentEntry;
         Quaternion m_RenderedRotation;
         Vector2 m_RotationOrigin;
-        GameObject m_SavedProjectile;
-        Texture2D m_SavedProjectilePreview;
-        SavedProjectileAssets m_SavedProjectileAssets;
+        readonly List<ShowcaseEntry> m_Collection = new List<ShowcaseEntry>();
 
-        sealed class SavedProjectileAssets
+        internal sealed class SavedProjectileAssets
         {
             public Mesh mesh;
             public Material material;
@@ -77,11 +108,11 @@ namespace EarthOL.BodyThrow
 
         public bool IsPresenting => m_Presenting;
         public Texture PreviewTexture => m_PreviewTexture;
-        public bool HasSavedProjectile => m_SavedProjectile != null;
-        public GameObject SavedProjectileSource => m_SavedProjectile;
-        public Texture2D SavedProjectilePreview => m_SavedProjectilePreview;
-        public event Action<GameObject, Texture2D> ProjectileChanged;
-        public event Action ProjectileCleared;
+        public IReadOnlyList<ShowcaseEntry> Entries => m_Collection;
+        public bool HasSavedProjectile => m_Collection.Count > 0;
+        public event Action CollectionChanged;
+
+        void Awake() => LoadCollection();
 
         public void Configure(Camera camera, PersonTrackingManager tracking, PoseDetectionManager detection,
             PersonDeformationSurface deformationSource = null)
@@ -104,49 +135,36 @@ namespace EarthOL.BodyThrow
         void Update()
         {
             if (!m_InteractionEnabled || m_MainCamera == null) return;
-            if (m_Presenting)
+            if (m_Presenting) { UpdateRotation(); return; }
+            if (m_PreviewBuild != null) AdvancePreviewBuild();
+            else UpdatePersonLongPress();
+        }
+
+        void UpdatePersonLongPress()
+        {
+            if (!BodyPointerFrame.TryRead(out var frame)) { m_PressTracking = false; return; }
+            if (frame.down)
             {
-                UpdateRotation();
+                m_PressTracking = false;
+                if (ARCoreModeOverlay.IsPointOnOverlay(frame.position)) return;
+                if (m_Tracking == null) return;
+                Vector3 viewport = m_MainCamera.ScreenToViewportPoint(frame.position);
+                var person = m_Tracking.Pick(new Vector2(viewport.x, viewport.y));
+                if (person == null) return;
+                m_PressPersonId = person.personId;
+                m_PressStart = Time.unscaledTime;
+                m_PressTracking = true;
                 return;
             }
-
-            bool hasFrame = BodyPointerFrame.TryRead(out var frame);
-            if (m_PreviewBuild != null)
+            if (!m_PressTracking) return;
+            if (frame.canceled) { m_PressTracking = false; return; }
+            if (frame.held && Time.unscaledTime - m_PressStart >= LongPressSeconds)
             {
-                if (hasFrame && frame.id == m_PointerId && frame.canceled) { CancelPress(); return; }
-                if (hasFrame && frame.id == m_PointerId && (frame.held || frame.released))
-                    m_BuildPosition = frame.position;
-                if (!hasFrame || frame.id != m_PointerId || frame.released)
-                    m_PresentWhenReady = true;
-                AdvancePreviewBuild();
+                m_PressTracking = false;
+                GenerateForPerson(m_PressPersonId);
                 return;
             }
-
-            if (!hasFrame)
-            {
-                if (m_PointerHeld) CancelPress();
-                return;
-            }
-
-            if (frame.down) BeginPress(frame);
-            if (!m_PointerHeld || frame.id != m_PointerId) return;
-            if (frame.canceled) { CancelPress(); return; }
-
-            if (!m_ModelCreated && frame.held && Time.unscaledTime - m_PressTime >= LongPressSeconds)
-            {
-                m_Detection?.SetShowcaseBuilding(true);
-                m_RecognitionPausedForShowcase = true;
-                m_BuildPosition = frame.position;
-                m_PreviewBuild = CreatePreview();
-                AdvancePreviewBuild();
-                return;
-            }
-            if (m_ModelCreated && frame.held) MovePreview(frame.position);
-            if (frame.released)
-            {
-                if (m_ModelCreated) BeginPresentation();
-                else CancelPress();
-            }
+            if (frame.released) m_PressTracking = false;
         }
 
         void LateUpdate()
@@ -159,18 +177,64 @@ namespace EarthOL.BodyThrow
                 RenderPreview();
         }
 
-        void BeginPress(BodyPointerFrame frame)
+        /// <summary>由「人物展示」按钮长按触发：为当前选中人物生成新模型并进入展示页。</summary>
+        public bool GenerateForPerson(int personId)
         {
-            CancelPress();
-            if (m_Presenting || m_Tracking == null || !m_Tracking.isActiveAndEnabled ||
-                ARCoreModeOverlay.IsPointOnOverlay(frame.position)) return;
-            Vector3 viewport = m_MainCamera.ScreenToViewportPoint(frame.position);
-            PersonPoseData person = m_Tracking.Pick(new Vector2(viewport.x, viewport.y));
-            if (person == null) return;
-            m_PointerHeld = true;
-            m_PointerId = frame.id;
-            m_PersonId = person.personId;
-            m_PressTime = Time.unscaledTime;
+            if (!m_InteractionEnabled || m_Presenting || m_PreviewBuild != null) return false;
+            if (m_Tracking == null || m_Detection == null) return false;
+            var tracked = m_Tracking.Find(personId);
+            if (tracked == null || tracked.trackingConfidence < .2f) return false;
+            m_PersonId = personId;
+            m_BuildPosition = new Vector2(Screen.width * .5f, Screen.height * .62f);
+            m_PresentWhenReady = true;
+            m_Detection.SetShowcaseBuilding(true);
+            m_RecognitionPausedForShowcase = true;
+            m_PreviewBuild = CreatePreview();
+            AdvancePreviewBuild();
+            return true;
+        }
+
+        /// <summary>由侧边栏缩略图点击触发：进入对应已有模型的 3D 展示页。</summary>
+        public bool BeginShowcase(ShowcaseEntry entry)
+        {
+            if (entry == null || entry.ModelMesh == null || entry.Preview == null || m_Presenting || m_PreviewBuild != null)
+                return false;
+            ClearSession();
+            m_Presenting = true;
+            m_Yaw = 0f;
+            m_CurrentEntry = entry;
+            m_ModelMesh = Instantiate(entry.ModelMesh);
+            m_Photo = Instantiate(entry.Preview);
+            m_ModelRoot = new GameObject("Photo Person Showcase Model");
+            m_ModelRoot.transform.SetParent(m_MainCamera != null ? m_MainCamera.transform : transform, false);
+            m_ModelRoot.transform.localPosition = new Vector3(0f, 0f, ShowcaseDepth);
+            m_ModelRoot.transform.localRotation = Quaternion.identity;
+            m_ModelRoot.layer = 0;
+            m_ModelRoot.AddComponent<MeshFilter>().sharedMesh = m_ModelMesh;
+            m_ModelRenderer = m_ModelRoot.AddComponent<MeshRenderer>();
+            Shader shader = ResolveShowcaseShader();
+            m_ModelMaterial = CreatePhotoMaterial(shader, m_Photo, "Photo Person Front Material");
+            m_BackMaterial = CreatePhotoMaterial(shader, m_Photo, "Photo Person Back Material");
+            if (m_ModelMesh.HasVertexAttribute(UnityEngine.Rendering.VertexAttribute.TexCoord1))
+            {
+                m_ModelMaterial.SetFloat("_SolidContour", 1f);
+                m_BackMaterial.SetFloat("_SolidContour", 1f);
+            }
+            m_ModelRenderer.sharedMaterials = new[] { m_ModelMaterial, m_BackMaterial };
+            m_ModelRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            m_ModelRenderer.receiveShadows = false;
+            m_ModelCollider = m_ModelRoot.AddComponent<MeshCollider>();
+            m_ModelCollider.sharedMesh = m_ModelMesh;
+            m_ModelDeformation = m_DeformationSource != null ? m_DeformationSource.CreateModelDeformation(m_ModelRoot) : null;
+            SetLayerRecursively(m_ModelRoot, ShowcaseLayer);
+            if (m_MainCamera != null)
+            {
+                m_MainCameraMask = m_MainCamera.cullingMask;
+                m_MainCamera.cullingMask &= ~(1 << ShowcaseLayer);
+            }
+            CreatePreviewCamera();
+            RenderPreview();
+            return true;
         }
 
         void AdvancePreviewBuild()
@@ -289,7 +353,7 @@ namespace EarthOL.BodyThrow
             CreateModelObject();
             if (m_ModelRoot == null) yield break;
             m_ModelCreated = true;
-            SaveProjectileSlot();
+            AddToCollection();
             MovePreview(m_BuildPosition);
             Debug.Log($"[PersonShowcase] Photo silhouette ready in {timer.ElapsedMilliseconds} ms.");
         }
@@ -318,10 +382,7 @@ namespace EarthOL.BodyThrow
             m_ModelRoot.layer = 0;
             m_ModelRoot.AddComponent<MeshFilter>().sharedMesh = m_ModelMesh;
             m_ModelRenderer = m_ModelRoot.AddComponent<MeshRenderer>();
-            var template = Resources.Load<Material>("PersonShowcase");
-            Shader shader = template != null ? template.shader : Shader.Find("EarthOL/ShowcasePhoto");
-            if (shader == null) shader = Shader.Find("Unlit/Transparent");
-            if (shader == null) shader = Shader.Find("Sprites/Default");
+            Shader shader = ResolveShowcaseShader();
             if (shader == null)
             {
                 Debug.LogError("[PersonShowcase] 找不到透明 Unlit Shader。");
@@ -341,6 +402,15 @@ namespace EarthOL.BodyThrow
             m_ModelCollider = m_ModelRoot.AddComponent<MeshCollider>();
             m_ModelCollider.sharedMesh = m_ModelMesh;
             m_ModelDeformation = m_DeformationSource != null ? m_DeformationSource.CreateModelDeformation(m_ModelRoot) : null;
+        }
+
+        Shader ResolveShowcaseShader()
+        {
+            var template = Resources.Load<Material>("PersonShowcase");
+            Shader shader = template != null ? template.shader : Shader.Find("EarthOL/ShowcasePhoto");
+            if (shader == null) shader = Shader.Find("Unlit/Transparent");
+            if (shader == null) shader = Shader.Find("Sprites/Default");
+            return shader;
         }
 
         void MovePreview(Vector2 screenPosition)
@@ -506,65 +576,218 @@ namespace EarthOL.BodyThrow
             // 保留已保存的人物展示模型：自由模式创建后，切换回战斗模式仍可在背包中使用。
         }
 
-        public void ClearSavedProjectile()
+        public void ClearCollection()
         {
-            if (m_SavedProjectile != null) DestroyOwned(m_SavedProjectile);
-            m_SavedProjectileAssets?.Release();
-            m_SavedProjectileAssets = null;
-            m_SavedProjectile = null;
-            m_SavedProjectilePreview = null;
-            ProjectileCleared?.Invoke();
+            for (int i = m_Collection.Count - 1; i >= 0; i--)
+            {
+                var entry = m_Collection[i];
+                if (entry.ProjectileSource != null) DestroyOwned(entry.ProjectileSource);
+                entry.Assets?.Release();
+                entry.Assets = null;
+                if (entry.ModelMesh != null) DestroyOwned(entry.ModelMesh);
+                if (entry.Preview != null) DestroyOwned(entry.Preview);
+            }
+            m_Collection.Clear();
+            m_CurrentEntry = null;
+            CollectionChanged?.Invoke();
+        }
+
+        /// <summary>删除当前展示页里的那个老鼠干（及其收藏数据）。</summary>
+        public bool RemoveCurrentEntry()
+        {
+            if (m_CurrentEntry == null) return false;
+            var entry = m_CurrentEntry;
+            m_CurrentEntry = null;
+            int index = m_Collection.IndexOf(entry);
+            if (index < 0) return false;
+            m_Collection.RemoveAt(index);
+            if (entry.ProjectileSource != null) DestroyOwned(entry.ProjectileSource);
+            entry.Assets?.Release();
+            entry.Assets = null;
+            if (entry.ModelMesh != null) DestroyOwned(entry.ModelMesh);
+            if (entry.Preview != null) DestroyOwned(entry.Preview);
+            CollectionChanged?.Invoke();
+            SaveCollection();
+            return true;
+        }
+
+        /// <summary>把当前展示页里的老鼠干设为最新（背包转盘只显示最新一个）。</summary>
+        public void PromoteCurrentToLatest()
+        {
+            if (m_CurrentEntry == null) return;
+            var entry = m_CurrentEntry;
+            int index = m_Collection.IndexOf(entry);
+            if (index < 0 || index == m_Collection.Count - 1) return;
+            m_Collection.RemoveAt(index);
+            m_Collection.Add(entry);
+            CollectionChanged?.Invoke();
+            SaveCollection();
+        }
+
+        // ---------------- 本地持久化（再次登录同设备可见；跨设备云端同步待接入 UOS 多存档） ----------------
+
+        string CollectionDirectory => Path.Combine(Application.persistentDataPath, "ShowcaseCollection");
+
+        void SaveCollection()
+        {
+            try
+            {
+                Directory.CreateDirectory(CollectionDirectory);
+                var index = new ShowcaseIndexData();
+                foreach (var entry in m_Collection)
+                {
+                    if (entry == null) continue;
+                    SaveEntry(entry);
+                    index.ids.Add(entry.Id);
+                }
+                File.WriteAllText(Path.Combine(CollectionDirectory, "index.json"), JsonUtility.ToJson(index));
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[Showcase] 保存老鼠干收藏失败：" + exception.Message);
+            }
+        }
+
+        void SaveEntry(ShowcaseEntry entry)
+        {
+            if (entry.ModelMesh == null || entry.Preview == null) return;
+            var data = new ShowcaseMeshData
+            {
+                vertices = entry.ModelMesh.vertices,
+                uv = entry.ModelMesh.uv,
+                photoUv = entry.ModelMesh.uv2,
+                triangles = entry.ModelMesh.GetTriangles(0),
+                backTriangles = entry.ModelMesh.subMeshCount > 1 ? entry.ModelMesh.GetTriangles(1) : null
+            };
+            File.WriteAllText(Path.Combine(CollectionDirectory, entry.Id + ".mesh.json"), JsonUtility.ToJson(data));
+            File.WriteAllBytes(Path.Combine(CollectionDirectory, entry.Id + ".png"), entry.Preview.EncodeToPNG());
+        }
+
+        void LoadCollection()
+        {
+            try
+            {
+                if (!Directory.Exists(CollectionDirectory)) return;
+                string indexPath = Path.Combine(CollectionDirectory, "index.json");
+                if (!File.Exists(indexPath)) return;
+                var index = JsonUtility.FromJson<ShowcaseIndexData>(File.ReadAllText(indexPath));
+                if (index == null || index.ids == null) return;
+                foreach (string id in index.ids) LoadEntry(id);
+                CollectionChanged?.Invoke();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("[Showcase] 读取老鼠干收藏失败：" + exception.Message);
+            }
+        }
+
+        void LoadEntry(string id)
+        {
+            string meshPath = Path.Combine(CollectionDirectory, id + ".mesh.json");
+            string pngPath = Path.Combine(CollectionDirectory, id + ".png");
+            if (!File.Exists(meshPath) || !File.Exists(pngPath)) return;
+            var data = JsonUtility.FromJson<ShowcaseMeshData>(File.ReadAllText(meshPath));
+            if (data == null || data.vertices == null || data.uv == null || data.triangles == null) return;
+
+            var mesh = new Mesh { name = "Showcase " + id };
+            if (data.vertices.Length > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            mesh.vertices = data.vertices;
+            mesh.uv = data.uv;
+            if (data.photoUv != null && data.photoUv.Length == data.vertices.Length) mesh.uv2 = data.photoUv;
+            mesh.subMeshCount = 2;
+            mesh.SetTriangles(data.triangles, 0);
+            mesh.SetTriangles(data.backTriangles != null && data.backTriangles.Length > 0 ? data.backTriangles : new int[0], 1);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            var photo = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!photo.LoadImage(File.ReadAllBytes(pngPath)))
+            {
+                DestroyOwned(photo);
+                DestroyOwned(mesh);
+                return;
+            }
+
+            var entry = new ShowcaseEntry(id);
+            entry.ModelMesh = mesh;
+            entry.Preview = photo;
+            entry.ProjectileSource = new GameObject("Saved Showcase Projectile");
+            entry.ProjectileSource.transform.SetParent(transform, false);
+            entry.ProjectileSource.SetActive(false);
+            entry.Assets = new SavedProjectileAssets
+            {
+                mesh = CreateProjectileMeshFrom(mesh),
+                photo = photo,
+                material = CreateSavedProjectileMaterial(photo, 0)
+            };
+            var filter = entry.ProjectileSource.AddComponent<MeshFilter>();
+            filter.sharedMesh = entry.Assets.mesh;
+            var renderer = entry.ProjectileSource.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = entry.Assets.material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            m_Collection.Add(entry);
         }
 
         internal Action RetainProjectileAssets(GameObject source)
-            => source == m_SavedProjectile ? m_SavedProjectileAssets?.Retain() : null;
-
-        void SaveProjectileSlot()
         {
-            ClearSavedProjectile();
-            if (m_ModelMesh == null || m_ModelRenderer == null || m_Photo == null) return;
-            m_SavedProjectile = new GameObject("Saved Showcase Projectile");
-            m_SavedProjectile.transform.SetParent(transform, false);
-            m_SavedProjectile.SetActive(false);
-            // Keep an independent photo alive after the showcase session releases its textures.
-            m_SavedProjectilePreview = Instantiate(m_Photo);
-            m_SavedProjectileAssets = new SavedProjectileAssets
-            {
-                mesh = CreateProjectileMesh(),
-                photo = m_SavedProjectilePreview,
-                material = CreateSavedProjectileMaterial(m_ModelRenderer.sharedMaterials[0], 0)
-            };
-            var filter = m_SavedProjectile.AddComponent<MeshFilter>();
-            filter.sharedMesh = m_SavedProjectileAssets.mesh;
-            var renderer = m_SavedProjectile.AddComponent<MeshRenderer>();
-            renderer.sharedMaterial = m_SavedProjectileAssets.material;
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            ProjectileChanged?.Invoke(m_SavedProjectile, m_SavedProjectilePreview);
+            if (source == null) return null;
+            foreach (var entry in m_Collection)
+                if (entry.ProjectileSource == source)
+                    return entry.Assets?.Retain();
+            return null;
         }
 
-        Mesh CreateProjectileMesh()
+        void AddToCollection()
+        {
+            if (m_ModelMesh == null || m_ModelRenderer == null || m_Photo == null) return;
+            string id = "showcase_" + System.DateTime.UtcNow.Ticks.ToString();
+            var entry = new ShowcaseEntry(id);
+            entry.Preview = Instantiate(m_Photo);
+            entry.ModelMesh = Instantiate(m_ModelMesh);
+            entry.ProjectileSource = new GameObject("Saved Showcase Projectile");
+            entry.ProjectileSource.transform.SetParent(transform, false);
+            entry.ProjectileSource.SetActive(false);
+            entry.Assets = new SavedProjectileAssets
+            {
+                mesh = CreateProjectileMeshFrom(m_ModelMesh),
+                photo = entry.Preview,
+                material = CreateSavedProjectileMaterial(entry.Preview, 0)
+            };
+            var filter = entry.ProjectileSource.AddComponent<MeshFilter>();
+            filter.sharedMesh = entry.Assets.mesh;
+            var renderer = entry.ProjectileSource.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = entry.Assets.material;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            m_Collection.Add(entry);
+            m_CurrentEntry = entry;
+            CollectionChanged?.Invoke();
+            SaveCollection();
+        }
+
+        Mesh CreateProjectileMeshFrom(Mesh modelMesh)
         {
             // Keep one face for the double-sided projectile shader.
-            int count = m_ModelMesh.vertexCount / 2;
+            if (modelMesh == null) return null;
+            int count = modelMesh.vertexCount / 2;
             var vertices = new Vector3[count];
             var uvs = new Vector2[count];
-            Array.Copy(m_ModelMesh.vertices, vertices, count);
-            Array.Copy(m_ModelMesh.uv, uvs, count);
+            Array.Copy(modelMesh.vertices, vertices, count);
+            Array.Copy(modelMesh.uv, uvs, count);
             for (int i = 0; i < count; i++) vertices[i].z = 0f;
             var mesh = new Mesh { name = "Photo Person Projectile Sheet" };
             if (count > 65535) mesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
             mesh.vertices = vertices;
             mesh.uv = uvs;
-            mesh.triangles = m_ModelMesh.GetTriangles(0);
+            mesh.triangles = modelMesh.GetTriangles(0);
             mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             return mesh;
         }
 
-        Material CreateSavedProjectileMaterial(Material source, int index)
+        Material CreateSavedProjectileMaterial(Texture2D preview, int index)
         {
-            if (source == null) return null;
             var template = Resources.Load<Material>("PersonShowcaseProjectile");
             Material material = template != null ? new Material(template) : null;
             if (material == null)
@@ -572,11 +795,11 @@ namespace EarthOL.BodyThrow
                 Shader shader = Shader.Find("EarthOL/ShowcaseProjectile");
                 if (shader == null) shader = Shader.Find("Unlit/Transparent");
                 if (shader == null) shader = Shader.Find("Sprites/Default");
-                if (shader == null) return new Material(source) { name = "Saved Showcase Projectile " + index };
+                if (shader == null) return null;
                 material = new Material(shader);
             }
             material.name = "Saved Showcase Projectile " + index;
-            Texture texture = m_SavedProjectilePreview;
+            Texture texture = preview;
             if (texture != null) material.mainTexture = texture;
             if (material.HasProperty("_Color")) material.SetColor("_Color", Color.white);
             material.renderQueue = 3000;
@@ -613,6 +836,7 @@ namespace EarthOL.BodyThrow
             m_Rotating = false;
             m_Presenting = false;
             m_PersonId = -1;
+            m_CurrentEntry = null;
             if (m_MainCamera != null && m_MainCameraMask != 0) m_MainCamera.cullingMask = m_MainCameraMask;
             m_MainCameraMask = 0;
             DestroyModel();
@@ -689,7 +913,7 @@ namespace EarthOL.BodyThrow
         {
             ClearSession();
             m_Segmenter.Dispose();
-            ClearSavedProjectile();
+            ClearCollection();
         }
     }
 }

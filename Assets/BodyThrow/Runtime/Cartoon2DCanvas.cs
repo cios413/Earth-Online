@@ -23,6 +23,7 @@ namespace EarthOL.BodyThrow
         public event System.Action<int> PersonStickerDisplayed;
         readonly Dictionary<int,JellySkeletonPalette> m_Palettes = new Dictionary<int,JellySkeletonPalette>();
         readonly Dictionary<int, Sprite> m_HeadArtworks = new Dictionary<int, Sprite>();
+        readonly Dictionary<int, bool> m_HideSkeletons = new Dictionary<int, bool>();
         readonly Dictionary<int, string> m_SkinIds = new Dictionary<int, string>();
         readonly Dictionary<int, bool> m_Antennae = new Dictionary<int, bool>();
         public PersonStickerSkinCatalog SkinCatalog { get; private set; }
@@ -32,6 +33,28 @@ namespace EarthOL.BodyThrow
             var skin = SkinCatalog != null ? SkinCatalog.Find(skinId) : null;
             if (skin == null || !skin.Available) return false;
             SelectedSkinId = skin.id;
+            return true;
+        }
+
+        /// <summary>把皮肤立即应用到所有已贴图（已选择）的人物，并设为后续默认皮肤。</summary>
+        public bool ApplySkinToSelected(string skinId)
+        {
+            var skin = SkinCatalog != null ? SkinCatalog.Find(skinId) : null;
+            if (skin == null || !skin.Available) return false;
+            SelectedSkinId = skin.id;
+            foreach (var id in m_Selected)
+            {
+                m_SkinIds[id] = skin.id;
+                m_HeadArtworks[id] = skin.headArtwork;
+                m_Antennae[id] = skin.jellyAntennae;
+                m_HideSkeletons[id] = skin.hideSkeleton;
+                if (m_Rigs.TryGetValue(id, out var rig) && rig != null)
+                {
+                    rig.SetHeadArtwork(skin.headArtwork);
+                    rig.SetHideSkeleton(skin.hideSkeleton);
+                    rig.SetJellyAntennae(skin.jellyAntennae);
+                }
+            }
             return true;
         }
         public string SkinFor(int id) => m_SkinIds[id];
@@ -48,6 +71,7 @@ namespace EarthOL.BodyThrow
             var skin = SkinCatalog != null ? SkinCatalog.Find(skinId ?? SelectedSkinId) : null;
             m_SkinIds[id] = skin != null && skin.Available ? skin.id : PersonStickerSkinCatalog.DefaultSkinId;
             m_HeadArtworks[id] = skin != null && skin.Available ? skin.headArtwork : m_HeadSprite;
+            m_HideSkeletons[id] = skin != null && skin.Available && skin.hideSkeleton;
             m_Antennae[id] = skin != null && skin.Available && skin.jellyAntennae;
             m_Selected.Add(id);
             var palette=JellySkeletonPalette.RandomPair();
@@ -55,7 +79,7 @@ namespace EarthOL.BodyThrow
                 while(palette.body==previous.body && palette.limbs==previous.limbs)palette=JellySkeletonPalette.RandomPair();
             m_Palettes[id]=palette;
             if(m_Rigs.TryGetValue(id,out var rig) && rig!=null)
-            { rig.SetPalette(palette); rig.SetHeadArtwork(m_HeadArtworks[id]); rig.SetJellyAntennae(m_Antennae[id]); }
+            { rig.SetPalette(palette); rig.SetHeadArtwork(m_HeadArtworks[id]); rig.SetHideSkeleton(m_HideSkeletons[id]); rig.SetJellyAntennae(m_Antennae[id]); }
             Refresh();
         }
         public JellySkeletonPalette PaletteFor(int id) => m_Palettes[id];
@@ -66,6 +90,7 @@ namespace EarthOL.BodyThrow
             m_Selected.Remove(id);
             m_Palettes.Remove(id);
             m_HeadArtworks.Remove(id);
+            m_HideSkeletons.Remove(id);
             m_SkinIds.Remove(id);
             m_Antennae.Remove(id);
             Refresh();
@@ -118,6 +143,7 @@ namespace EarthOL.BodyThrow
                     }
                     rig.Configure(person.personId, m_CanvasRect, m_BodySprite, m_HeadArtworks[person.personId], m_TorsoSprite, m_PairedSprite);
                     rig.SetPalette(m_Palettes[person.personId]);
+                    rig.SetHideSkeleton(m_HideSkeletons[person.personId]);
                     rig.SetJellyAntennae(m_Antennae[person.personId]);
                     m_Rigs[person.personId] = rig;
                 }

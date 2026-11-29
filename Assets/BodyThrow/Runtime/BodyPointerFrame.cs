@@ -5,6 +5,8 @@ namespace EarthOL.BodyThrow
     public struct BodyPointerFrame
     {
         static int s_LastPrimaryId;
+        /// <summary>个人中心 / 截图预览等全屏浮层打开时置 true，统一阻止 AR 场景读取触摸。</summary>
+        public static bool InputBlocked;
         public int id;
         public Vector2 position;
         public bool down, held, released, canceled;
@@ -12,6 +14,7 @@ namespace EarthOL.BodyThrow
         public static bool TryRead(out BodyPointerFrame frame)
         {
             frame = default;
+            if (InputBlocked) return false;
 #if ENABLE_INPUT_SYSTEM
             var screen = UnityEngine.InputSystem.Touchscreen.current;
             if (screen != null)

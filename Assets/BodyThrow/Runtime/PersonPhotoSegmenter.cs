@@ -10,21 +10,18 @@ namespace EarthOL.BodyThrow
     internal sealed class PersonPhotoSegmenter : IDisposable
     {
         const int InputSize = 416;
-        const int BoxChannels = 64;
+        const int AnchorCount = 3549;
+        const int BoxChannels = 4;
         const int MaskChannels = 32;
-        const int HeadChannels = BoxChannels + 1 + MaskChannels;
-        const int PrototypeSize = InputSize / 4;
+        const int PrototypeSize = 104;
         const int MaxCandidates = 12;
-        static readonly int[] Strides = { 8, 16, 32 };
-        static readonly string[] Outputs = { "stride8", "stride16", "stride32" };
 
         struct Candidate
         {
             public Rect bounds;
             public float rank;
-            public NativeArray<float>.ReadOnly head;
-            public int coefficientOffset;
-            public int coefficientPlaneSize;
+            public NativeArray<float>.ReadOnly coefficients;
+            public int anchor;
         }
 
         readonly List<Candidate> m_Candidates = new List<Candidate>(MaxCandidates);
@@ -37,12 +34,12 @@ namespace EarthOL.BodyThrow
             Action<byte[]> completed)
         {
             byte[] alpha = null;
-            var copies = new Tensor<float>[Outputs.Length + 1];
+            var copies = new Tensor<float>[4];
             try
             {
                 if (m_Worker == null)
                 {
-                    var asset = Resources.Load<ModelAsset>("Models/yolov8n-person-seg");
+                    var asset = Resources.Load<ModelAsset>("Models/yolo26n-person-seg");
                     if (asset == null)
                     {
                         Debug.LogWarning("[PersonShowcase] Person segmentation model is missing.");
@@ -60,9 +57,10 @@ namespace EarthOL.BodyThrow
                     while (true)
                     {
                         foreach (var step in BodyPoseDetector.ScheduleInference(m_Worker, input)) yield return step;
-                        for (int i = 0; i < Outputs.Length; i++)
-                            outputs[i] = m_Worker.PeekOutput(Outputs[i]) as Tensor<float>;
-                        outputs[Outputs.Length] = m_Worker.PeekOutput("prototypes") as Tensor<float>;
+                        outputs[0] = m_Worker.PeekOutput("boxes_raw") as Tensor<float>;
+                        outputs[1] = m_Worker.PeekOutput("scores_raw") as Tensor<float>;
+                        outputs[2] = m_Worker.PeekOutput("mask_coefficients") as Tensor<float>;
+                        outputs[3] = m_Worker.PeekOutput("prototypes") as Tensor<float>;
                         InvalidOperationException failure = null;
                         foreach (var step in BodyPoseDetector.ReadOutputs(outputs, copies, error => failure = error))
                             yield return step;
@@ -78,16 +76,15 @@ namespace EarthOL.BodyThrow
 
                     Rect target = ToModelRect(person.screenRect, photoBounds, image);
                     m_Candidates.Clear();
-                    for (int i = 0; i < Strides.Length; i++)
-                        ReadCandidates(copies[i], Strides[i], target);
+                    ReadCandidates(copies[0], copies[1], copies[2], target);
                     if (m_Candidates.Count == 0)
                     {
                         completed?.Invoke(null);
                         yield break;
                     }
 
-                    var prototypes = copies[Outputs.Length];
-                    CheckShape(prototypes, PrototypeSize, MaskChannels);
+                    var prototypes = copies[3];
+                    CheckPrototypeShape(prototypes);
                     var prototypeData = prototypes.AsReadOnlyNativeArray();
                     float[] bestMask = null;
                     Rect bestBounds = default;
@@ -167,24 +164,24 @@ namespace EarthOL.BodyThrow
             return Rect.MinMaxRect(left, top, right, bottom);
         }
 
-        void ReadCandidates(Tensor<float> output, int stride, Rect target)
+        void ReadCandidates(Tensor<float> boxes, Tensor<float> scores, Tensor<float> coefficients, Rect target)
         {
-            int side = InputSize / stride;
-            CheckShape(output, side, HeadChannels);
-            var data = output.AsReadOnlyNativeArray();
-            int cellCount = side * side;
-            float ReadBox(int channel, int cell) => data[channel * cellCount + cell];
-            for (int i = 0; i < side * side; i++)
+            CheckShape(boxes, BoxChannels, AnchorCount);
+            CheckShape(scores, 80, AnchorCount);
+            CheckShape(coefficients, MaskChannels, AnchorCount);
+            var boxData = boxes.AsReadOnlyNativeArray();
+            var scoreData = scores.AsReadOnlyNativeArray();
+            var coefficientData = coefficients.AsReadOnlyNativeArray();
+            for (int anchor = 0; anchor < AnchorCount; anchor++)
             {
-                float confidence = BodyPoseDetector.Sigmoid(data[BoxChannels * cellCount + i]);
+                float confidence = BodyPoseDetector.Sigmoid(scoreData[anchor]);
                 if (confidence < 0.25f) continue;
-                float x = (i % side + 0.5f) * stride;
-                float y = (i / side + 0.5f) * stride;
+                GetAnchorCenter(anchor, out float x, out float y, out float stride);
                 Rect bounds = Rect.MinMaxRect(
-                    x - BodyPoseDetector.DistributionExpectation(ReadBox, 0, i) * stride,
-                    y - BodyPoseDetector.DistributionExpectation(ReadBox, 1, i) * stride,
-                    x + BodyPoseDetector.DistributionExpectation(ReadBox, 2, i) * stride,
-                    y + BodyPoseDetector.DistributionExpectation(ReadBox, 3, i) * stride);
+                    x - boxData[anchor] * stride,
+                    y - boxData[AnchorCount + anchor] * stride,
+                    x + boxData[AnchorCount * 2 + anchor] * stride,
+                    y + boxData[AnchorCount * 3 + anchor] * stride);
                 float overlap = BodyPoseDetector.IoU(bounds, target);
                 if (overlap < 0.25f) continue;
                 float rank = overlap * 0.75f + confidence * 0.25f;
@@ -193,18 +190,24 @@ namespace EarthOL.BodyThrow
                 if (index >= MaxCandidates) continue;
                 m_Candidates.Insert(index, new Candidate
                 {
-                    bounds = bounds, rank = rank, head = data, coefficientOffset = i,
-                    coefficientPlaneSize = cellCount
+                    bounds = bounds, rank = rank, coefficients = coefficientData, anchor = anchor
                 });
                 if (m_Candidates.Count > MaxCandidates) m_Candidates.RemoveAt(MaxCandidates);
             }
         }
 
-        static void CheckShape(Tensor<float> tensor, int side, int channels)
+        static void CheckShape(Tensor<float> tensor, int channels, int anchors)
+        {
+            if (tensor == null || tensor.shape.rank != 3 || tensor.shape[0] != 1 ||
+                tensor.shape[1] != channels || tensor.shape[2] != anchors)
+                throw new InvalidOperationException("Unexpected YOLO26 segmentation tensor: " + tensor?.shape);
+        }
+
+        static void CheckPrototypeShape(Tensor<float> tensor)
         {
             if (tensor == null || tensor.shape.rank != 4 || tensor.shape[0] != 1 ||
-                tensor.shape[1] != channels || tensor.shape[2] != side || tensor.shape[3] != side)
-                throw new InvalidOperationException("Unexpected segmentation tensor: " + tensor?.shape);
+                tensor.shape[1] != MaskChannels || tensor.shape[2] != PrototypeSize || tensor.shape[3] != PrototypeSize)
+                throw new InvalidOperationException("Unexpected YOLO26 mask prototypes tensor: " + tensor?.shape);
         }
 
         static void BuildPrototypeMask(Candidate candidate, NativeArray<float>.ReadOnly prototypes, float[] logits)
@@ -212,12 +215,38 @@ namespace EarthOL.BodyThrow
             Array.Clear(logits, 0, logits.Length);
             for (int k = 0; k < MaskChannels; k++)
             {
-                float coefficient = candidate.head[(BoxChannels + 1 + k) * candidate.coefficientPlaneSize +
-                    candidate.coefficientOffset];
+                float coefficient = candidate.coefficients[k * AnchorCount + candidate.anchor];
                 int planeStart = k * logits.Length;
                 for (int p = 0; p < logits.Length; p++)
                     logits[p] += coefficient * prototypes[planeStart + p];
             }
+        }
+
+        static void GetAnchorCenter(int anchor, out float x, out float y, out float stride)
+        {
+            int side;
+            int levelStart;
+            if (anchor < 2704)
+            {
+                stride = 8f;
+                side = 52;
+                levelStart = 0;
+            }
+            else if (anchor < 3380)
+            {
+                stride = 16f;
+                side = 26;
+                levelStart = 2704;
+            }
+            else
+            {
+                stride = 32f;
+                side = 13;
+                levelStart = 3380;
+            }
+            int index = anchor - levelStart;
+            x = (index % side + 0.5f) * stride;
+            y = (index / side + 0.5f) * stride;
         }
 
         static float KeypointCoverage(PersonPoseData pose, Rect photo, Rect image, Rect bounds, float[] logits)

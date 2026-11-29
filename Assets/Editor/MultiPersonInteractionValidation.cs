@@ -62,12 +62,7 @@ namespace EarthOL.EditorTools
                 surface.ResetEffects();
 
                 var showcase=root.AddComponent<PersonShowcaseController>();showcase.Configure(camera,tracking,null,surface);
-                var begin=typeof(PersonShowcaseController).GetMethod("BeginPress",Private);
-                var personId=typeof(PersonShowcaseController).GetField("m_PersonId",Private);
-                begin.Invoke(showcase,new object[]{new BodyPointerFrame{id=1,position=leftTap,down=true,held=true}});
-                Check((int)personId.GetValue(showcase)==left,"Showcase hold can pick the left tracked person directly");
-                begin.Invoke(showcase,new object[]{new BodyPointerFrame{id=2,position=rightTap,down=true,held=true}});
-                Check((int)personId.GetValue(showcase)==right,"Showcase hold can pick the right tracked person directly");
+                Check(!showcase.GenerateForPerson(left),"Showcase generation requires a configured detection manager");
                 cartoons.ClearSelection();thrower.ClearEffects();tracking.ClearPeople();
                 Check(tracking.Count==0&&cartoons.RigCount==0&&thrower.ActiveProjectileCount==0&&thrower.SlimeSurfaceCount==0,
                     "Stop reset removes all multi-person effects");

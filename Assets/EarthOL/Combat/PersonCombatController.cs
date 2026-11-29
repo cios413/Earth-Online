@@ -31,7 +31,7 @@ namespace EarthOL.Combat
         readonly Queue<CombatRound> m_Results = new Queue<CombatRound>();
         CombatRound m_Result;
         GameMode m_Feature;
-        bool m_Active, m_Pressed, m_Swiping, m_Holding, m_Settings, m_SessionActive;
+        bool m_Active, m_Pressed, m_Swiping, m_Holding, m_SessionActive;
         int m_Pointer, m_PressPerson = -1, m_NextToken, m_Session, m_HealthTier = 1, m_SelectedPersonId = -1;
         Vector2 m_Origin, m_Previous, m_HoldPoint;
         float m_PressTime, m_FeedbackUntil;
@@ -44,17 +44,21 @@ namespace EarthOL.Combat
         readonly Dictionary<int, HealthBarAnim> m_HealthAnims = new Dictionary<int, HealthBarAnim>();
 
         public bool Active => m_Active;
-        public bool BlocksInput => m_Active && (m_Settings || m_Result != null);
+        public bool BlocksInput => m_Active && m_Result != null;
         public bool Holding => m_Holding;
-        public bool CanHoldSelectedItem => m_Thrower != null && m_Thrower.SelectedEntry != null && m_Thrower.SelectedEntry.canHold;
+        public bool CanHoldSelectedItem => m_Thrower != null && m_Thrower.CanHoldSelected;
         public bool IsSelecting => m_SelectedPersonId < 0;
         public int SelectedPersonId => m_SelectedPersonId;
         public int Session => m_Session;
+        public int HealthTier => m_HealthTier;
         public IReadOnlyDictionary<int, CombatRound> Rounds => m_Rounds;
         public event Action<AttackOutcome> AttackResolved;
         public event Action<CombatRound> Defeated;
         public event Action<int> RoundRestarted;
         public event Action ContinueOtherPersons;
+
+        /// <summary>由个人中心调用：0=弱(低血量)、1=中、2=强(高血量)。只影响之后新建的回合。</summary>
+        public void SetHealthTier(int tier) => m_HealthTier = Mathf.Clamp(tier, 0, 2);
 
         public void Configure(Camera camera, PersonTrackingManager tracking,
             PersonDeformationSurface surface, Person3DThrowController thrower, SwipeDeformController swipeDeform)
@@ -75,7 +79,7 @@ namespace EarthOL.Combat
                         float damage = entry.key == "Brain" ? 25f : entry.key == "Arrow" ? 20f : entry.key == "StickyHand" ? 15f : 10f;
                         Register(entry.key, "投掷", entry.displayName, damage);
                     }
-            Register("ShowcaseModel", "投掷", "人物展示模型", 10f);
+            Register("ShowcaseModel", "投掷", "老鼠干", 10f);
             if (m_Config != null && m_Config.attacks != null)
                 foreach (var attack in m_Config.attacks)
                     if (attack != null && !string.IsNullOrEmpty(attack.AttackId)) m_Attacks[attack.AttackId] = attack;
@@ -114,7 +118,7 @@ namespace EarthOL.Combat
             m_Holding = false;
             m_SelectedPersonId = -1;
             m_Snapshots?.Clear(); m_ResultScroll = Vector2.zero;
-            m_Rounds.Clear(); m_Result = null; m_Results.Clear(); m_Settings = false;
+            m_Rounds.Clear(); m_Result = null; m_Results.Clear();
             m_Feedback = null; m_FeedbackUntil = 0;
             foreach (var anim in m_HealthAnims.Values)
                 if (anim.routine != null) StopCoroutine(anim.routine);
@@ -201,6 +205,7 @@ namespace EarthOL.Combat
                 !m_Rounds.TryGetValue(hit.personId, out var round)) return false;
             if (!round.TryApply(hit, attack, m_Combo, m_Damage, Time.unscaledTime, UnityEngine.Random.value, out var outcome)) return false;
             NotifyHealthDamaged(round);
+            if (outcome.Critical) PlayCriticalHaptic();
             m_FeedbackPoint = hit.viewportPoint;
             m_FeedbackColor = outcome.Critical ? new Color(1f, .45f, .18f) : Color.white;
             m_Feedback = (outcome.Critical ? "暴击 " : "") + "−" + outcome.AppliedDamage.ToString("0.#") +
@@ -216,6 +221,41 @@ namespace EarthOL.Combat
             return true;
         }
 
+        static void PlayCriticalHaptic()
+        {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            try
+            {
+                using (var unityPlayer = new AndroidJavaClass("com.unity3d.player.UnityPlayer"))
+                using (var activity = unityPlayer.GetStatic<AndroidJavaObject>("currentActivity"))
+                using (var vibrator = activity.Call<AndroidJavaObject>("getSystemService", "vibrator"))
+                using (var effectType = new AndroidJavaClass("android.os.VibrationEffect"))
+                using (var effect = effectType.CallStatic<AndroidJavaObject>("createWaveform",
+                    new long[] { 0, 75, 45, 130 }, new int[] { 0, 190, 0, 255 }, -1))
+                using (var attributesBuilder = new AndroidJavaObject("android.media.AudioAttributes$Builder"))
+                {
+                    if (vibrator == null || !vibrator.Call<bool>("hasVibrator"))
+                    {
+                        Debug.LogWarning("[CombatHaptics] This device does not report a vibrator.");
+                        return;
+                    }
+                    attributesBuilder.Call<AndroidJavaObject>("setUsage", 14); // AudioAttributes.USAGE_GAME
+                    attributesBuilder.Call<AndroidJavaObject>("setContentType", 4); // CONTENT_TYPE_SONIFICATION
+                    using (var attributes = attributesBuilder.Call<AndroidJavaObject>("build"))
+                        vibrator.Call("vibrate", effect, attributes);
+                    Debug.Log("[CombatHaptics] Critical-hit vibration requested.");
+                }
+            }
+            catch (System.Exception exception)
+            {
+                Debug.LogWarning("[CombatHaptics] Native vibration failed, using Unity fallback: " + exception.Message);
+                Handheld.Vibrate();
+            }
+#else
+            Handheld.Vibrate();
+#endif
+        }
+
         void OnInteraction(PersonInteractionHit hit) => Confirm(hit, true);
 
         void Update()
@@ -226,6 +266,12 @@ namespace EarthOL.Combat
             {
                 foreach (var round in m_Rounds.Values) round.Tick(Time.unscaledTime, m_Combo);
                 TryShowNextResult();
+            }
+            if (ARCoreModeOverlay.Instance != null && ARCoreModeOverlay.Instance.IsShowingShowcase)
+            {
+                CancelGesture();
+                if (m_Surface != null) m_Surface.ReadPointerInput = false;
+                return;
             }
             if (!BodyPointerFrame.TryRead(out var frame)) { CancelGesture(); return; }
             ProcessPointer(frame);
@@ -341,7 +387,7 @@ namespace EarthOL.Combat
                     m_HoldHits[person.personId] = Time.unscaledTime;
                 }
                 else if (!m_GestureHits.Add(person.personId)) continue;
-                if (Report(person.personId, "swipe", point))
+                if (Report(person.personId, "swipe", point) || !m_Active)
                 {
                     count++;
                     if (m_SwipeDeform != null)
@@ -394,7 +440,7 @@ namespace EarthOL.Combat
         public void SetHolding(bool holding)
         {
             CancelGesture();
-            m_Holding = m_Active && holding && m_Thrower != null && m_Thrower.SelectedProjectileKey == "StickyHand";
+            m_Holding = holding && m_Thrower != null && m_Thrower.CanHoldSelected;
             m_Surface.enabled = m_Feature == GameMode.Deform || m_Holding;
             m_HoldPoint = new Vector2(Screen.width * .5f, Screen.height * .65f);
             if (m_Thrower != null) m_Thrower.CancelGesture();
@@ -410,19 +456,8 @@ namespace EarthOL.Combat
             CaptureRound(personId);
         }
 
-        Rect ControlsRect
-        {
-            get
-            {
-                float scale = Mathf.Min(Screen.width / 1260f, Screen.height / 2732f);
-                float pad = Mathf.Max(10f, 24f * scale);
-                return new Rect((Screen.width - Mathf.Max(100f, 176f * scale)) * .5f,
-                    Mathf.Max(pad, Screen.height - Screen.safeArea.yMax + pad),
-                    Mathf.Max(100f, 176f * scale), Mathf.Max(44f, 76f * scale));
-            }
-        }
         float ButtonHeight => Mathf.Clamp(Screen.height * .045f, 60f, 98f);
-        public bool IsPointOnControls(Vector2 guiPoint) => m_Active && (BlocksInput || ControlsRect.Contains(guiPoint));
+        public bool IsPointOnControls(Vector2 guiPoint) => m_Active && BlocksInput;
 
         public void DrawOverlay(bool presenting)
         {
@@ -449,14 +484,13 @@ namespace EarthOL.Combat
                     }
                 }
             }
-            if (m_Active) DrawControls(text);
             if (m_Holding && m_Pressed && m_Thrower.SelectedProjectilePreview != null)
             {
                 float heldSize = Mathf.Clamp(Screen.width * .13f, 96f, 190f);
                 GUI.DrawTexture(new Rect(m_HoldPoint.x - heldSize * .5f, Screen.height - m_HoldPoint.y - heldSize * .5f, heldSize, heldSize),
                     m_Thrower.SelectedProjectilePreview, ScaleMode.ScaleToFit, true);
             }
-            if (m_Active && (m_Settings || m_Result != null)) DrawModal(text);
+            if (m_Active && m_Result != null) DrawModal(text);
         }
 
         void DrawHealth(CombatRound round, GUIStyle text)
@@ -574,46 +608,20 @@ namespace EarthOL.Combat
             GUI.color = previous;
         }
 
-        void DrawControls(GUIStyle text)
-        {
-            Rect area = ControlsRect;
-            var button = new GUIStyle(GUI.skin.button) { fontSize = text.fontSize, wordWrap = true };
-            if (GUI.Button(area, "战斗设置", button))
-            {
-                m_Settings = true; m_UiFrame = Time.frameCount;
-                CancelGesture(); m_Surface.EndPointer(); m_Thrower.CancelGesture();
-            }
-        }
-
         void DrawModal(GUIStyle text)
         {
+            if (m_Result == null) return;
             Color old = GUI.color;
             GUI.color = new Color(0f, 0f, 0f, .82f); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = old;
             float width = Mathf.Min(Screen.width * .86f, 780f);
-            float x = (Screen.width - width) * .5f, y = Screen.height * .22f;
+            float x = (Screen.width - width) * .5f;
             var button = new GUIStyle(GUI.skin.button) { fontSize = text.fontSize };
             text.wordWrap = true;
-            if (m_Result != null)
-            {
-                float by = Screen.height-Mathf.Max(Screen.safeArea.yMin,16f)-ButtonHeight-16f;
-                DrawResultContent(new Rect(x,Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f),width,
-                    by-Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f)-16f),text);
-                if (GUI.Button(new Rect(x, by, width, ButtonHeight), "重新选择", button))
-                { DismissResult(); m_UiFrame = Time.frameCount; ContinueOtherPersons?.Invoke(); }
-            }
-            else
-            {
-                GUI.Label(new Rect(x, y, width, 70), "新回合血量（当前回合不变）", text);
-                string[] labels = { "低", "中", "高" };
-                for (int i = 0; i < 3; i++)
-                {
-                    int tier = i;
-                    if (GUI.Button(new Rect(x + i * width / 3f, y + 80, width / 3f - 5, ButtonHeight),
-                        labels[i] + (m_HealthTier == i ? " ✓" : ""), button)) m_HealthTier = tier;
-                }
-                if (GUI.Button(new Rect(x, y + 110f + ButtonHeight, width, ButtonHeight), "关闭", button))
-                { m_Settings = false; m_UiFrame = Time.frameCount; }
-            }
+            float by = Screen.height-Mathf.Max(Screen.safeArea.yMin,16f)-ButtonHeight-16f;
+            DrawResultContent(new Rect(x,Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f),width,
+                by-Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f)-16f),text);
+            if (GUI.Button(new Rect(x, by, width, ButtonHeight), "重新选择", button))
+            { DismissResult(); m_UiFrame = Time.frameCount; ContinueOtherPersons?.Invoke(); }
         }
 
         void DismissResult()

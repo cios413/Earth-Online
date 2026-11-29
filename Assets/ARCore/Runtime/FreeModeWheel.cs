@@ -11,7 +11,6 @@ namespace EarthOL.ARCore
         Texture2D m_Panel, m_Disc, m_Ring;
         Texture2D[] m_Thumbnails;
         int m_ThumbnailCount = -1;
-        Texture2D m_ShowcaseThumbnailSource;
         int m_TextureWidth, m_TextureHeight;
         float m_Scroll, m_StartScroll;
         bool m_Pressed, m_Scrolling, m_Dragging, m_HoldCandidate, m_HandlePressed;
@@ -57,6 +56,13 @@ namespace EarthOL.ARCore
             m_Expanded = expanded;
             ResetInteraction();
             m_Bootstrap?.PersonDeformer?.EndPointer();
+        }
+
+        public void RefreshThumbnails()
+        {
+            if (m_Thumbnails != null) foreach (var old in m_Thumbnails) DestroyTexture(old);
+            m_Thumbnails = null;
+            m_ThumbnailCount = -1;
         }
 
         void Update()
@@ -224,6 +230,11 @@ namespace EarthOL.ARCore
             title.normal.textColor = new Color(.60f, .72f, .81f);
             GUI.Label(new Rect(0, Screen.height - layout.height * 150f / 2732f + layout.OffsetY, Screen.width, 60f * scale),
                 !m_Bootstrap.DetectionManager.DetectionEnabled ? "开始识别后可投掷" : "左右滑动选物 · 点击人物投掷 · 下推收起", title);
+            if (m_Bootstrap.CombatController != null && m_Bootstrap.CombatController.CanHoldSelectedItem)
+            {
+                GUI.Label(new Rect(0, Screen.height - layout.height * 150f / 2732f + layout.OffsetY + 54f * scale, Screen.width, 48f * scale),
+                    "可以长按将道具拖出以拍打对象", title);
+            }
             DrawHandle();
             if (m_Bootstrap.CombatController != null && m_Bootstrap.CombatController.IsSelecting)
             {
@@ -276,7 +287,6 @@ namespace EarthOL.ARCore
                 m_TextureWidth = Screen.width; m_TextureHeight = Screen.height;
                 m_Panel = CreatePanelTexture(new FreeWheelLayout(Screen.width, Screen.height));
             }
-            Texture2D showcasePreview = m_Bootstrap.ThrowController.GetProjectilePreview(m_Bootstrap.ThrowController.ShowcaseProjectileIndex);
             if (m_Thumbnails == null || m_ThumbnailCount != ItemCount)
             {
                 if (m_Thumbnails != null) foreach (var old in m_Thumbnails) DestroyTexture(old);
@@ -286,18 +296,6 @@ namespace EarthOL.ARCore
                 {
                     var preview = m_Bootstrap.ThrowController.GetProjectilePreview(i);
                     if (preview != null) m_Thumbnails[i] = CircularThumbnail(preview);
-                }
-                m_ShowcaseThumbnailSource = showcasePreview;
-            }
-            else if (showcasePreview != m_ShowcaseThumbnailSource)
-            {
-                // 展示模型被替换（数量不变）：只重建展示模型那一格的图标。
-                m_ShowcaseThumbnailSource = showcasePreview;
-                int index = m_Bootstrap.ThrowController.ShowcaseProjectileIndex;
-                if (index >= 0 && index < m_Thumbnails.Length)
-                {
-                    DestroyTexture(m_Thumbnails[index]);
-                    m_Thumbnails[index] = showcasePreview != null ? CircularThumbnail(showcasePreview) : null;
                 }
             }
         }

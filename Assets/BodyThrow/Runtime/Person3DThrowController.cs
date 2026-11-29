@@ -15,9 +15,11 @@ namespace EarthOL.BodyThrow
         const float StartDepth = .45f;
         const float PersonLayerDepth = 1.20f;
         const float ProjectileVisualScale = .25f;
-        const float ShowcaseVisualScale = .1f;
+        const float StickyHandVisualScale = .34f;
+        const float ShowcaseVisualScale = .16f;
         const int MaximumProjectiles = 24;
         const int MaximumDreamGrenades = 4;
+        const float BodyFadeEnd = 7f;
 
         sealed class ThrownItem
         {
@@ -39,18 +41,25 @@ namespace EarthOL.BodyThrow
             public float visualScale;
             public System.Action releaseVisualAssets;
             public DreamGrenadeProjectile dreamGrenade;
+            public ProjectileHitEffect hitEffect;
+            public ArrowPaintSplash arrowSplash;
+            public AlienSlimeBurst alienSlime;
+            public AlienSlimeBurst brainSlime;
+            public StickyHandHitEffect stickyHandEffect;
+            public MouseDryHitEffect mouseDryEffect;
+            public bool skipSlime;
         }
 
         Camera m_Camera;
         PersonTrackingManager m_Tracking;
         BodyProjectileCatalog m_Catalog;
-        GameObject m_ShowcaseSource;
-        Texture2D m_ShowcasePreview;
-        string m_ShowcaseName = "人物展示模型";
+        ShowcaseEntry m_ShowcaseEntry;
+        string m_ShowcaseName = "老鼠干";
         readonly List<ThrownItem> m_Items = new List<ThrownItem>();
         readonly Dictionary<int, PersonSlimeSurface> m_SlimeSurfaces = new Dictionary<int, PersonSlimeSurface>();
         readonly List<int> m_EmptySurfaces = new List<int>();
         Material m_SlimeTemplate;
+        readonly MaterialPropertyBlock m_FadeBlock = new MaterialPropertyBlock();
         bool m_InteractionEnabled;
         bool m_PointerHeld;
         bool m_PickerOpen;
@@ -66,6 +75,8 @@ namespace EarthOL.BodyThrow
         public bool ReadPointerInput { get; set; } = true;
         public string SelectedProjectileKey => TryGetEntry(m_SelectedProjectile, out var entry) ? entry.key : string.Empty;
         public BodyProjectileCatalog.Entry SelectedEntry => TryGetEntry(m_SelectedProjectile, out var entry) ? entry : null;
+        public bool SelectedIsShowcase => m_ShowcaseEntry != null && m_SelectedProjectile == ShowcaseProjectileIndex;
+        public bool CanHoldSelected => SelectedEntry != null && SelectedEntry.canHold || SelectedIsShowcase;
         public Texture2D SelectedProjectilePreview => GetProjectilePreview(m_SelectedProjectile);
         public int SelectedProjectileIndex => m_SelectedProjectile;
         public int ActiveProjectileCount => m_Items.Count;
@@ -81,8 +92,9 @@ namespace EarthOL.BodyThrow
         }
         public string SelectedProjectileName => GetProjectileName(m_SelectedProjectile);
         public int ShowcaseProjectileIndex => m_Catalog != null && m_Catalog.entries != null ? m_Catalog.entries.Length : 0;
-        public bool HasShowcaseProjectile => m_ShowcaseSource != null;
-        public int ProjectileCount => ShowcaseProjectileIndex + (HasShowcaseProjectile ? 1 : 0);
+        public bool HasShowcaseProjectile => m_ShowcaseEntry != null;
+        public int ShowcaseCount => m_ShowcaseEntry != null ? 1 : 0;
+        public int ProjectileCount => ShowcaseProjectileIndex + ShowcaseCount;
 
         public void Configure(Camera camera, PersonTrackingManager tracking, BodyProjectileCatalog catalog)
         {
@@ -113,36 +125,33 @@ namespace EarthOL.BodyThrow
 
         public bool SelectProjectile(int index)
         {
-            if (HasShowcaseProjectile && index == ShowcaseProjectileIndex)
-            { m_SelectedProjectile = index; return true; }
+            if (TryGetShowcase(index, out _)) { m_SelectedProjectile = index; return true; }
             if (!TryGetEntry(index, out var entry) || entry.prefab == null) return false;
             m_SelectedProjectile = index;
             return true;
         }
 
-        public void SetShowcaseProjectile(GameObject source, Texture2D preview)
+        public void SyncShowcaseEntries(IReadOnlyList<ShowcaseEntry> entries)
         {
-            m_ShowcaseSource = source;
-            m_ShowcasePreview = preview;
-            if (!HasShowcaseProjectile && m_SelectedProjectile >= ShowcaseProjectileIndex) m_SelectedProjectile = 0;
+            m_ShowcaseEntry = entries != null && entries.Count > 0 ? entries[entries.Count - 1] : null;
+            if (m_SelectedProjectile >= ProjectileCount) m_SelectedProjectile = 0;
         }
 
         public void ClearShowcaseProjectile()
         {
-            m_ShowcaseSource = null;
-            m_ShowcasePreview = null;
+            m_ShowcaseEntry = null;
             if (m_SelectedProjectile >= ShowcaseProjectileIndex) m_SelectedProjectile = 0;
         }
 
         public Texture2D GetProjectilePreview(int index)
         {
-            if (HasShowcaseProjectile && index == ShowcaseProjectileIndex) return m_ShowcasePreview;
+            if (TryGetShowcase(index, out var showcaseEntry)) return showcaseEntry.Preview;
             return TryGetEntry(index, out var entry) ? entry.preview : null;
         }
 
         public string GetProjectileName(int index)
         {
-            if (HasShowcaseProjectile && index == ShowcaseProjectileIndex) return m_ShowcaseName;
+            if (TryGetShowcase(index, out _)) return m_ShowcaseName;
             return TryGetEntry(index, out var entry) ? entry.displayName : "投掷物";
         }
 
@@ -301,7 +310,7 @@ namespace EarthOL.BodyThrow
             PersonPoseData person = m_Tracking.Pick(viewport);
             if (person == null && !wheelFlight) return false;
             Rect bounds = person != null ? person.screenRect : new Rect(0, 0, 1, 1);
-            var item = source != null ? CreateThrownItem(source, GetProjectileName(m_SelectedProjectile)) : CreateThrownItem(prefab);
+            var item = source != null ? CreateThrownItem(source, GetProjectileName(m_SelectedProjectile)) : CreateThrownItem(prefab, actionId, slimeColor);
             if (item == null) return false;
             item.personId = person != null ? person.personId : -1;
             item.wheelFlight = wheelFlight;
@@ -345,15 +354,59 @@ namespace EarthOL.BodyThrow
             return true;
         }
 
-        ThrownItem CreateThrownItem(BodyProjectile prefab)
+        ThrownItem CreateThrownItem(BodyProjectile prefab, string actionId, Color slimeColor)
         {
             if (prefab == null || m_Camera == null) return null;
             var root = new GameObject("3D Thrown " + SelectedProjectileName);
             root.transform.SetParent(m_Camera.transform, false);
-            root.transform.localScale = Vector3.one * ProjectileVisualScale;
+            float visualScale = actionId == "StickyHand" ? StickyHandVisualScale : ProjectileVisualScale;
+            root.transform.localScale = Vector3.one * visualScale;
             var instance = Object.Instantiate(prefab.gameObject, root.transform);
             PrepareThrownVisual(instance);
-            return new ThrownItem { gameObject = root, visualScale = ProjectileVisualScale, dreamGrenade = instance.GetComponent<DreamGrenadeProjectile>() };
+            var dream = instance.GetComponent<DreamGrenadeProjectile>();
+            ProjectileHitEffect hitEffect = null;
+            ArrowPaintSplash arrowSplash = null;
+            AlienSlimeBurst alienSlime = null;
+            AlienSlimeBurst brainSlime = null;
+            StickyHandHitEffect stickyHandEffect = null;
+            bool skipSlime = false;
+            if (dream == null && ProjectileHitEffect.TryResolveKind(actionId, out var hitKind))
+            {
+                if (hitKind == ProjectileHitKind.Alien)
+                {
+                    skipSlime = true;
+                    alienSlime = CreateSlimeOverlay(slimeColor);
+                }
+                else if (hitKind == ProjectileHitKind.Arrow)
+                {
+                    skipSlime = true;
+                    arrowSplash = CreateArrowSplashOverlay();
+                }
+                else if (hitKind == ProjectileHitKind.StickyHand)
+                {
+                    skipSlime = true;
+                    stickyHandEffect = CreateStickyHandOverlay();
+                }
+                else if (hitKind == ProjectileHitKind.Brain)
+                {
+                    skipSlime = true;
+                    brainSlime = CreateSlimeOverlay(new Color(.95f, .28f, .58f));
+                }
+                else
+                    hitEffect = CreateHitOverlay(hitKind);
+            }
+            return new ThrownItem
+            {
+                gameObject = root,
+                visualScale = visualScale,
+                dreamGrenade = dream,
+                hitEffect = hitEffect,
+                arrowSplash = arrowSplash,
+                alienSlime = alienSlime,
+                brainSlime = brainSlime,
+                stickyHandEffect = stickyHandEffect,
+                skipSlime = skipSlime
+            };
         }
 
         ThrownItem CreateThrownItem(GameObject source, string displayName)
@@ -365,12 +418,74 @@ namespace EarthOL.BodyThrow
             var instance = Object.Instantiate(source, root.transform);
             PrepareThrownVisual(instance);
             var showcase = source.GetComponentInParent<PersonShowcaseController>();
+            var mouseDryEffect = CreateMouseDryOverlay(instance.transform);
             return new ThrownItem
             {
                 gameObject = root,
                 visualScale = ShowcaseVisualScale,
-                releaseVisualAssets = showcase != null ? showcase.RetainProjectileAssets(source) : null
+                releaseVisualAssets = showcase != null ? showcase.RetainProjectileAssets(source) : null,
+                mouseDryEffect = mouseDryEffect,
+                skipSlime = true
             };
+        }
+
+        /// <summary>创建独立于投掷物模型的命中特效覆盖层，绝不修改被命中模型。</summary>
+        ProjectileHitEffect CreateHitOverlay(ProjectileHitKind kind)
+        {
+            if (m_Camera == null) return null;
+            var go = new GameObject("3D Hit Effect " + kind);
+            go.transform.SetParent(m_Camera.transform, false);
+            var effect = go.AddComponent<ProjectileHitEffect>();
+            effect.Configure(kind);
+            return effect;
+        }
+
+        /// <summary>创建箭的独立颜料飞溅覆盖层，复用 3D 透明渲染管线。</summary>
+        ArrowPaintSplash CreateArrowSplashOverlay()
+        {
+            if (m_Camera == null) return null;
+            var go = new GameObject("3D Arrow Paint Splash");
+            go.transform.SetParent(m_Camera.transform, false);
+            var effect = go.AddComponent<ArrowPaintSplash>();
+            effect.Configure();
+            go.SetActive(false);
+            Debug.Log("[ArrowPaintSplash] entry CreateArrowSplashOverlay");
+            return effect;
+        }
+
+        /// <summary>创建 SDF 黏液爆浆覆盖层（外星人为绿色、大脑为粉色），复用已验证的 PersonSlime 附着视觉。</summary>
+        AlienSlimeBurst CreateSlimeOverlay(Color slimeColor)
+        {
+            if (m_Camera == null) return null;
+            var go = new GameObject("3D Slime Burst");
+            go.transform.SetParent(m_Camera.transform, false);
+            var effect = go.AddComponent<AlienSlimeBurst>();
+            effect.Configure(slimeColor);
+            return effect;
+        }
+
+        /// <summary>创建粘粘手的独立拍击/吸附/回弹覆盖层。</summary>
+        StickyHandHitEffect CreateStickyHandOverlay()
+        {
+            if (m_Camera == null) return null;
+            var go = new GameObject("3D Sticky Hand Effect");
+            go.transform.SetParent(m_Camera.transform, false);
+            var effect = go.AddComponent<StickyHandHitEffect>();
+            effect.Configure();
+            go.SetActive(false);
+            return effect;
+        }
+
+        /// <summary>创建老鼠干的独立摇晃覆盖层（以头部为圆心），同时驱动老鼠干本体。</summary>
+        MouseDryHitEffect CreateMouseDryOverlay(Transform model)
+        {
+            if (m_Camera == null) return null;
+            var go = new GameObject("3D Mouse Dry Effect");
+            go.transform.SetParent(m_Camera.transform, false);
+            var effect = go.AddComponent<MouseDryHitEffect>();
+            effect.Configure(model, ShowcaseVisualScale);
+            go.SetActive(false);
+            return effect;
         }
 
         void PrepareThrownVisual(GameObject instance)
@@ -395,10 +510,18 @@ namespace EarthOL.BodyThrow
             out string actionId, out Color slimeColor)
         {
             prefab = null; source = null; actionId = string.Empty; slimeColor = Color.white;
-            if (HasShowcaseProjectile && index == ShowcaseProjectileIndex)
-            { source = m_ShowcaseSource; actionId = "ShowcaseModel"; slimeColor = new Color(.45f, .72f, 1f); return true; }
+            if (TryGetShowcase(index, out var showcaseEntry))
+            { source = showcaseEntry.ProjectileSource; actionId = "ShowcaseModel"; slimeColor = new Color(.45f, .72f, 1f); return true; }
             if (!TryGetEntry(index, out var entry) || entry.prefab == null) return false;
             prefab = entry.prefab; actionId = entry.key; slimeColor = entry.slimeColor; return true;
+        }
+
+        bool TryGetShowcase(int index, out ShowcaseEntry showcaseEntry)
+        {
+            showcaseEntry = null;
+            if (m_ShowcaseEntry == null || index != ShowcaseProjectileIndex) return false;
+            showcaseEntry = m_ShowcaseEntry;
+            return true;
         }
 
         void UpdateThrownItems(float deltaTime)
@@ -461,7 +584,20 @@ namespace EarthOL.BodyThrow
                     item.gameObject.transform.localScale = Vector3.Scale(Vector3.one * item.visualScale, scale);
                     item.gameObject.transform.localPosition = target - Vector3.forward *
                         (item.halfDepth * scale.z + ProjectileSlimeMotion.Rebound(age));
-                    AddSlime(item, person, target, age);
+                    // 所有非梦境道具本体随特效一起在约 7 秒后缓慢淡出，并按原生命周期销毁。
+                    FadeBody(item, SevenSecondFade(item.impactAge));
+                    if (item.impactAge >= BodyFadeEnd) { DestroyItem(item); m_Items.RemoveAt(i); }
+                    if (item.hitEffect != null) item.hitEffect.RenderImpact(m_Camera, target, item.impactAge);
+                    if (item.arrowSplash != null) item.arrowSplash.RenderImpact(m_Camera, target, item.impactAge,
+                        SevenSecondFade(item.impactAge));
+                    if (item.alienSlime != null) item.alienSlime.RenderImpact(m_Camera, target, item.impactAge,
+                        SevenSecondFade(item.impactAge));
+                    if (item.brainSlime != null) item.brainSlime.RenderImpact(m_Camera, target, item.impactAge,
+                        SevenSecondFade(item.impactAge));
+                    if (item.stickyHandEffect != null) item.stickyHandEffect.RenderImpact(m_Camera, target, item.impactAge,
+                        SevenSecondFade(item.impactAge));
+                    if (item.mouseDryEffect != null) item.mouseDryEffect.RenderImpact(m_Camera, target, item.impactAge,
+                        SevenSecondFade(item.impactAge));
                 }
             }
             m_EmptySurfaces.Clear();
@@ -478,6 +614,10 @@ namespace EarthOL.BodyThrow
             }
         }
 
+        static float SevenSecondFade(float impactAge)
+            => 1f - Mathf.SmoothStep(0f, 1f,
+                Mathf.Clamp01((impactAge - 5f) / 2f));
+
         void AddSlime(ThrownItem item, PersonPoseData person, Vector3 target, float age)
         {
             if (m_SlimeTemplate == null) return;
@@ -492,9 +632,44 @@ namespace EarthOL.BodyThrow
             Vector3 lower = LocalPoint(new Vector2(bounds.center.x, bounds.yMin), PersonLayerDepth);
             Vector3 upper = LocalPoint(new Vector2(bounds.center.x, bounds.yMax), PersonLayerDepth);
             float height = Mathf.Abs(upper.y - lower.y);
-            float radius = Mathf.Clamp(height * .085f, .025f, .14f) * ProjectileSlimeMotion.Spread(age);
-            float travel = Mathf.Min(height * .14f, Mathf.Max(0f, target.y - lower.y - radius * .4f)) * ProjectileSlimeMotion.Flow(age);
+            float radius = Mathf.Clamp(height * .085f, .025f, .14f)
+                * ProjectileSlimeMotion.Spread(age);
+            float travel = Mathf.Min(height * .14f, Mathf.Max(0f, target.y - lower.y - radius * .4f))
+                * ProjectileSlimeMotion.Flow(age);
             surface.Add(new Vector2(target.x, target.y), radius, travel, item.slimeColor);
+        }
+
+        /// <summary>把投掷物本体的材质透明度逐渐降到给定值；不透明子 Renderer 改为整体缩小。</summary>
+        void FadeBody(ThrownItem item, float alpha)
+        {
+            if (item == null || item.gameObject == null) return;
+            var renderers = item.gameObject.GetComponentsInChildren<Renderer>(true);
+            bool hasOpaque = false;
+            for (int i = 0; i < renderers.Length; i++)
+            {
+                var renderer = renderers[i];
+                if (renderer == null) continue;
+                var shared = renderer.sharedMaterial;
+                if (shared == null || !shared.HasProperty("_Color")) continue;
+                string renderType = shared.GetTag("RenderType", false, "Opaque");
+                Color original = shared.GetColor("_Color");
+                if (renderType == "Transparent")
+                {
+                    // 乘以原始 alpha，避免把原本 0.9 的材质改成不透明。
+                    m_FadeBlock.SetColor("_Color", new Color(
+                        original.r, original.g, original.b, original.a * alpha));
+                    renderer.SetPropertyBlock(m_FadeBlock);
+                }
+                else
+                {
+                    hasOpaque = true;
+                }
+            }
+            if (hasOpaque && item.gameObject.transform.childCount > 0)
+            {
+                var instance = item.gameObject.transform.GetChild(0);
+                instance.localScale = Vector3.one * Mathf.Max(.001f, alpha);
+            }
         }
 
         Vector2 TargetViewport(PersonPoseData person, Vector2 offset)
@@ -523,6 +698,12 @@ namespace EarthOL.BodyThrow
         {
             if (item == null) return;
             if (item.gameObject != null) DestroyOwned(item.gameObject);
+            if (item.hitEffect != null) DestroyOwned(item.hitEffect.gameObject);
+            if (item.arrowSplash != null) DestroyOwned(item.arrowSplash.gameObject);
+            if (item.alienSlime != null) DestroyOwned(item.alienSlime.gameObject);
+            if (item.brainSlime != null) DestroyOwned(item.brainSlime.gameObject);
+            if (item.stickyHandEffect != null) DestroyOwned(item.stickyHandEffect.gameObject);
+            if (item.mouseDryEffect != null) DestroyOwned(item.mouseDryEffect.gameObject);
             item.releaseVisualAssets?.Invoke();
             item.releaseVisualAssets = null;
         }

@@ -13,8 +13,7 @@ namespace EarthOL.BodyThrow
         const int KeypointCount = 17;
         const int KeypointDimensions = 3;
         const int AnchorCount = 3549;
-        const int Yolo26BoxChannels = 4;
-        const int LegacyBoxChannels = 64;
+        const int BoxChannels = 4;
         const float ConfidenceThreshold = 0.25f;
         static readonly float k_MinScoreLogit = Mathf.Log(ConfidenceThreshold / (1f - ConfidenceThreshold));
         const float NmsThreshold = 0.45f;
@@ -27,7 +26,6 @@ namespace EarthOL.BodyThrow
         }
 
         Model m_Model;
-        readonly bool m_UseYolo26;
         Worker m_Worker;
         Tensor<float> m_Input;
         readonly List<BodyPoseResult> m_Candidates = new List<BodyPoseResult>(16);
@@ -41,10 +39,8 @@ namespace EarthOL.BodyThrow
         public bool Ready => m_Worker != null;
         public string Error { get; private set; }
         public float LastDecodeMilliseconds { get; private set; }
-        public string ModelName => m_UseYolo26 ? "yolo26n-pose-raw" : "yolov8n-pose-raw";
+        public string ModelName => "yolo26n-pose-raw";
         public string BackendName => m_Worker != null ? m_Worker.backendType.ToString() : "Unavailable";
-
-        public BodyPoseDetector(bool useYolo26 = true) => m_UseYolo26 = useYolo26;
 
         public IEnumerator Load() => Load(false);
 
@@ -72,7 +68,7 @@ namespace EarthOL.BodyThrow
                 m_Worker = CreateInferenceWorker(m_Model);
                 var backend = m_Worker.backendType;
                 Debug.Log("[Pose] " + ModelName + " 模型就绪：" + backend +
-                    (m_UseYolo26 ? "，YOLO26 reg_max=1 box=LTRB4 class=1 keypoints=17x3" : string.Empty));
+                    "，YOLO26 reg_max=1 box=LTRB4 class=1 keypoints=17x3");
             }
             catch (System.Exception exception)
             {
@@ -371,7 +367,7 @@ namespace EarthOL.BodyThrow
             var scoreData = scores.AsReadOnlyNativeArray();
             var poseData = pose.AsReadOnlyNativeArray();
             const int anchors = AnchorCount;
-            int boxChannels = m_UseYolo26 ? Yolo26BoxChannels : LegacyBoxChannels;
+            const int boxChannels = BoxChannels;
             const int poseChannels = KeypointCount * KeypointDimensions;
 
             bool boxesInterleaved = IsAnchorMajor(boxes.shape, boxChannels, anchors);
@@ -404,8 +400,7 @@ namespace EarthOL.BodyThrow
                 float score = Sigmoid(m_ScoredAnchors[candidateIndex].score);
 
                 GetGridPoint(anchor, out float gridX, out float gridY, out float stride);
-                float BoxDistance(int side) => (m_UseYolo26 ? BoxAt(side, anchor) :
-                    DistributionExpectation(BoxAt, side, anchor)) * stride;
+                float BoxDistance(int side) => BoxAt(side, anchor) * stride;
                 float left = BoxDistance(0);
                 float top = BoxDistance(1);
                 float right = BoxDistance(2);
@@ -434,10 +429,8 @@ namespace EarthOL.BodyThrow
                 for (int keypoint = 0; keypoint < KeypointCount; keypoint++)
                 {
                     int offset = keypoint * KeypointDimensions;
-                    float scale = m_UseYolo26 ? 1f : 2f;
-                    float gridOffset = m_UseYolo26 ? 0f : -.5f;
-                    float x = (PoseAt(offset, anchor) * scale + gridX + gridOffset) * stride;
-                    float yTop = (PoseAt(offset + 1, anchor) * scale + gridY + gridOffset) * stride;
+                    float x = (PoseAt(offset, anchor) + gridX) * stride;
+                    float yTop = (PoseAt(offset + 1, anchor) + gridY) * stride;
                     float keypointScore = Sigmoid(PoseAt(offset + 2, anchor));
                     Vector2 point = ModelToViewport(new Vector2(x, yTop));
                     if (point.x < 0f || point.x > 1f || point.y < 0f || point.y > 1f)
@@ -532,23 +525,6 @@ namespace EarthOL.BodyThrow
             m_Input?.Dispose();
             m_Input = null;
             if (m_InputData.IsCreated) m_InputData.Dispose();
-        }
-
-        internal static float DistributionExpectation(System.Func<int, int, float> read, int channel, int anchor)
-        {
-            float max = float.NegativeInfinity;
-            for (int bin = 0; bin < 16; bin++)
-                max = Mathf.Max(max, read(channel * 16 + bin, anchor));
-
-            float sum = 0f;
-            float weighted = 0f;
-            for (int bin = 0; bin < 16; bin++)
-            {
-                float value = Mathf.Exp(read(channel * 16 + bin, anchor) - max);
-                sum += value;
-                weighted += bin * value;
-            }
-            return sum <= 0f ? 0f : weighted / sum;
         }
 
         static void GetGridPoint(int anchor, out float x, out float y, out float stride)

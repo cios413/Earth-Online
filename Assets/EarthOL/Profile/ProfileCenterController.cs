@@ -1,0 +1,458 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace EarthOL.Profile
+{
+    /// <summary>
+    /// 个人中心页面：头像 + 账号昵称 + 截图展示栏 + 战斗强度设置 + 退出登录。
+    /// 复用现有账号系统读取昵称，复用战斗系统写入血量档位，不复刻任何用户身份逻辑。
+    /// </summary>
+    public sealed class ProfileCenterController : MonoBehaviour
+    {
+        public static ProfileCenterController Instance { get; private set; }
+        public static bool BlocksGameUi => Instance != null && Instance.Canvas != null && Instance.Canvas.gameObject.activeSelf;
+
+        static readonly Color Bg = new Color(0.078f, 0.063f, 0.106f, 1f); // #14101B
+        static readonly Color Rose = new Color(0.906f, 0.216f, 0.369f, 1f); // #E7375E
+        static readonly Color Purple = new Color(0.608f, 0.302f, 1f, 1f); // #9B4DFF
+        static readonly Color Lime = new Color(0.714f, 1f, 0.235f, 1f); // #B6FF3C
+        static readonly Color Cream = new Color(0.984f, 0.961f, 0.910f, 1f); // #FBF5E8
+        static readonly Color DarkText = new Color(0.11f, 0.09f, 0.15f, 1f);
+
+        Canvas m_Canvas;
+        float m_CanvasHeight = 1920f;
+        EarthOL.Account.PlayerDataService m_Data;
+        EarthOL.Account.AuthenticationManager m_Auth;
+        EarthOL.Combat.PersonCombatController m_Combat;
+        GameScreenshotStore m_Store;
+        ScreenshotPreviewController m_Preview;
+
+        Text m_Nickname;
+        ScrollRect m_GalleryScroll;
+        RectTransform m_GalleryViewport;
+        RectTransform m_GalleryContent;
+        Text m_GalleryHint;
+        readonly List<Image> m_IntensityImages = new List<Image>();
+        readonly List<Text> m_IntensityLabels = new List<Text>();
+        readonly List<ScreenshotEntry> m_ShownEntries = new List<ScreenshotEntry>();
+        readonly List<Texture2D> m_ThumbTextures = new List<Texture2D>();
+
+        public Canvas Canvas => m_Canvas;
+
+        void Awake() { Instance = this; }
+        void OnDestroy()
+        {
+            if (m_Preview != null) m_Preview.Changed -= RebuildGallery;
+            if (Instance == this) Instance = null;
+        }
+
+        public void Configure(EarthOL.Account.PlayerDataService data, EarthOL.Account.AuthenticationManager auth,
+            EarthOL.Combat.PersonCombatController combat, GameScreenshotStore store, ScreenshotPreviewController preview)
+        {
+            m_Data = data;
+            m_Auth = auth;
+            m_Combat = combat;
+            m_Store = store;
+            m_Preview = preview;
+            if (m_Preview != null) m_Preview.Changed += RebuildGallery;
+        }
+
+        public void BuildUi()
+        {
+            m_Canvas = EarthOL.Account.AccountUIBuilder.CreateCanvas("ProfileCenterCanvas", 300);
+            m_Canvas.transform.SetParent(transform, false);
+            var scaler = m_Canvas.GetComponent<CanvasScaler>();
+            if (scaler != null) scaler.matchWidthOrHeight = 0f; // 以宽度为基准，避免高屏整体放大
+            m_CanvasHeight = 1080f * Screen.height / Mathf.Max(1f, Screen.width);
+            var root = EarthOL.Account.AccountUIBuilder.CreateStretchedRoot(m_Canvas.transform, "Root");
+            EarthOL.Account.AccountUIBuilder.CreateBackground(root, "Background", Bg);
+
+            float safeTop = Mathf.Clamp((Screen.height - Screen.safeArea.yMax) / (float)Mathf.Max(1, Screen.height) * m_CanvasHeight, 0f, 160f);
+            float topPad = 48f + safeTop;
+
+            // 头像：导入的图片圆形裁切 + 玫红描边。
+            float avatarSize = 1080f * .29f;
+            var avatar = new GameObject("Avatar", typeof(RectTransform));
+            avatar.transform.SetParent(root, false);
+            var avatarRect = (RectTransform)avatar.transform;
+            PlaceTopLeft(avatarRect, 48f, topPad, avatarSize, avatarSize);
+            BuildAvatar(avatar.transform);
+
+            m_Nickname = EarthOL.Account.AccountUIBuilder.CreateText(root, "Nickname", "玩家", 52, Cream, TextAnchor.MiddleLeft);
+            var nickRect = (RectTransform)m_Nickname.transform;
+            PlaceTopLeft(nickRect, 48f + avatarSize + 36f, topPad, 1080f - (48f + avatarSize + 36f) - 120f, avatarSize);
+            m_Nickname.fontStyle = FontStyle.Bold;
+            m_Nickname.horizontalOverflow = HorizontalWrapMode.Overflow;
+
+            var close = MakeButton(root, "CloseButton", "×", 44, Purple);
+            PlaceTopLeft((RectTransform)close.transform, 1080f - 48f - 76f, topPad, 76f, 76f);
+            close.onClick.AddListener(Hide);
+
+            float galleryTop = Mathf.Max(m_CanvasHeight * .21f, topPad + avatarSize + 28f);
+            BuildGallery(root, galleryTop);
+            BuildIntensity(root, galleryTop + m_CanvasHeight * .226f + 36f);
+            BuildLogout(root);
+
+            m_Canvas.gameObject.SetActive(false);
+        }
+
+        void BuildAvatar(Transform parent)
+        {
+            var maskGo = new GameObject("AvatarMask", typeof(RectTransform));
+            maskGo.transform.SetParent(parent, false);
+            var maskRect = (RectTransform)maskGo.transform;
+            maskRect.anchorMin = Vector2.zero;
+            maskRect.anchorMax = Vector2.one;
+            maskRect.offsetMin = Vector2.zero;
+            maskRect.offsetMax = Vector2.zero;
+            var maskImage = maskGo.AddComponent<Image>();
+            maskImage.sprite = ProfileArt.ToSprite(ProfileArt.Circle(256, Color.white, Color.white, 0f));
+            var mask = maskGo.AddComponent<Mask>();
+            mask.showMaskGraphic = false;
+
+            var photoGo = new GameObject("AvatarPhoto", typeof(RectTransform));
+            photoGo.transform.SetParent(maskGo.transform, false);
+            var photoRect = (RectTransform)photoGo.transform;
+            photoRect.anchorMin = Vector2.zero;
+            photoRect.anchorMax = Vector2.one;
+            photoRect.offsetMin = Vector2.zero;
+            photoRect.offsetMax = Vector2.zero;
+            var photo = photoGo.AddComponent<Image>();
+            var avatarTexture = Resources.Load<Texture2D>("Profile/avatar");
+            if (avatarTexture != null)
+            {
+                photo.sprite = ProfileArt.ToSprite(avatarTexture);
+                photo.preserveAspect = true;
+                photo.color = Color.white;
+            }
+            else
+            {
+                photo.color = new Color(.28f, .25f, .34f, 1f);
+            }
+            photo.raycastTarget = false;
+
+            var ringGo = new GameObject("AvatarRing", typeof(RectTransform));
+            ringGo.transform.SetParent(parent, false);
+            var ringRect = (RectTransform)ringGo.transform;
+            ringRect.anchorMin = Vector2.zero;
+            ringRect.anchorMax = Vector2.one;
+            ringRect.offsetMin = Vector2.zero;
+            ringRect.offsetMax = Vector2.zero;
+            var ringImage = ringGo.AddComponent<Image>();
+            ringImage.sprite = ProfileArt.ToSprite(ProfileArt.Circle(256, new Color(0f, 0f, 0f, 0f), Rose, 16f));
+            ringImage.preserveAspect = true;
+            ringImage.raycastTarget = false;
+        }
+
+        void BuildGallery(RectTransform root, float top)
+        {
+            float x = 1080f * .043f;
+            float width = 1080f * .92f;
+            float height = m_CanvasHeight * .226f;
+
+            var gallery = new GameObject("Gallery", typeof(RectTransform));
+            gallery.transform.SetParent(root, false);
+            var galleryRect = (RectTransform)gallery.transform;
+            PlaceTopLeft(galleryRect, x, top, width, height);
+            var galleryImage = gallery.AddComponent<Image>();
+            galleryImage.sprite = ProfileArt.ToSprite(ProfileArt.RoundedRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 48f, Cream));
+
+            var book = new GameObject("BookIcon", typeof(RectTransform));
+            book.transform.SetParent(root, false);
+            var bookRect = (RectTransform)book.transform;
+            PlaceTopLeft(bookRect, x - 22f, top - 34f, 116f, 116f);
+            var bookImage = book.AddComponent<Image>();
+            bookImage.sprite = ProfileArt.ToSprite(ProfileArt.BookIcon(128, Purple));
+            bookImage.preserveAspect = true;
+            bookImage.raycastTarget = false;
+
+            var viewport = new GameObject("Viewport", typeof(RectTransform));
+            viewport.transform.SetParent(gallery.transform, false);
+            m_GalleryViewport = (RectTransform)viewport.transform;
+            m_GalleryViewport.anchorMin = Vector2.zero;
+            m_GalleryViewport.anchorMax = Vector2.one;
+            m_GalleryViewport.offsetMin = new Vector2(34f, 30f);
+            m_GalleryViewport.offsetMax = new Vector2(-34f, -30f);
+            viewport.AddComponent<RectMask2D>();
+            var viewportImage = viewport.AddComponent<Image>();
+            viewportImage.color = new Color(0f, 0f, 0f, 0f);
+            viewportImage.raycastTarget = true;
+
+            var content = new GameObject("Content", typeof(RectTransform));
+            content.transform.SetParent(viewport.transform, false);
+            m_GalleryContent = (RectTransform)content.transform;
+            m_GalleryContent.anchorMin = new Vector2(0f, .5f);
+            m_GalleryContent.anchorMax = new Vector2(0f, .5f);
+            m_GalleryContent.pivot = new Vector2(0f, .5f);
+            m_GalleryContent.anchoredPosition = Vector2.zero;
+            m_GalleryContent.sizeDelta = new Vector2(0f, 0f);
+
+            m_GalleryScroll = gallery.AddComponent<ScrollRect>();
+            m_GalleryScroll.content = m_GalleryContent;
+            m_GalleryScroll.viewport = m_GalleryViewport;
+            m_GalleryScroll.horizontal = true;
+            m_GalleryScroll.vertical = false;
+            m_GalleryScroll.movementType = ScrollRect.MovementType.Elastic;
+            m_GalleryScroll.elasticity = .1f;
+            m_GalleryScroll.inertia = true;
+            m_GalleryScroll.decelerationRate = .12f;
+            m_GalleryScroll.scrollSensitivity = 1f;
+
+            m_GalleryHint = EarthOL.Account.AccountUIBuilder.CreateText(viewport.transform, "Hint",
+                "暂无截图\n点击右上角相机按钮截图", 28, new Color(.38f, .34f, .28f, 1f), TextAnchor.MiddleCenter);
+            var hintRect = (RectTransform)m_GalleryHint.transform;
+            hintRect.anchorMin = Vector2.zero;
+            hintRect.anchorMax = Vector2.one;
+            hintRect.offsetMin = Vector2.zero;
+            hintRect.offsetMax = Vector2.zero;
+        }
+
+        void BuildIntensity(RectTransform root, float top)
+        {
+            float x = 48f;
+            float width = 1080f - 96f;
+            float height = 238f;
+
+            var block = new GameObject("Intensity", typeof(RectTransform));
+            block.transform.SetParent(root, false);
+            var blockRect = (RectTransform)block.transform;
+            PlaceTopLeft(blockRect, x, top, width, height);
+            var blockImage = block.AddComponent<Image>();
+            blockImage.sprite = ProfileArt.ToSprite(ProfileArt.RoundedTopRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 64f, Lime));
+            blockImage.raycastTarget = false;
+
+            var title = EarthOL.Account.AccountUIBuilder.CreateText(block.transform, "Title", "战斗强度", 42, DarkText, TextAnchor.MiddleCenter);
+            var titleRect = (RectTransform)title.transform;
+            PlaceTopLeft(titleRect, 0f, 22f, width, 62f);
+            title.fontStyle = FontStyle.Bold;
+
+            string[] labels = { "强", "中", "弱" };
+            int[] tiers = { 2, 1, 0 };
+            float buttonWidth = 250f;
+            float totalWidth = buttonWidth * 3f + 24f * 2f;
+            float startX = (width - totalWidth) * .5f;
+            for (int i = 0; i < 3; i++)
+            {
+                int tier = tiers[i];
+                var button = MakeButton(block.transform, "Tier" + labels[i], labels[i], 44, Cream);
+                PlaceTopLeft((RectTransform)button.transform, startX + i * (buttonWidth + 24f), 112f, buttonWidth, 92f);
+                var image = button.GetComponent<Image>();
+                var label = button.GetComponentInChildren<Text>();
+                label.color = DarkText;
+                m_IntensityImages.Add(image);
+                m_IntensityLabels.Add(label);
+                int captured = tier;
+                button.onClick.AddListener(() => ApplyIntensity(captured));
+            }
+        }
+
+        void BuildLogout(RectTransform root)
+        {
+            float safeBottom = Mathf.Clamp(Screen.safeArea.yMin / (float)Mathf.Max(1, Screen.height) * m_CanvasHeight, 0f, 160f);
+            float bottom = 40f + safeBottom;
+            float x = 48f;
+            float width = 1080f - 96f;
+            float height = 126f;
+            float quitY = m_CanvasHeight - bottom - height;
+            BuildBottomAction(root, "Quit", "退出游戏", new Color(.34f, .16f, .25f, 1f), quitY, Application.Quit);
+            BuildBottomAction(root, "Logout", "退出登录", Rose, quitY - 16f - height, OnLogout);
+        }
+
+        void BuildBottomAction(RectTransform root, string name, string label, Color color, float y, System.Action onClick)
+        {
+            float width = 1080f - 96f;
+            float height = 126f;
+            var block = new GameObject(name, typeof(RectTransform));
+            block.transform.SetParent(root, false);
+            var blockRect = (RectTransform)block.transform;
+            PlaceTopLeft(blockRect, 48f, y, width, height);
+            var blockImage = block.AddComponent<Image>();
+            blockImage.sprite = ProfileArt.ToSprite(ProfileArt.RoundedRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 40f, color));
+            blockImage.raycastTarget = true;
+            var button = block.AddComponent<Button>();
+            button.targetGraphic = blockImage;
+
+            if (name == "Logout")
+            {
+                var icon = new GameObject("PowerIcon", typeof(RectTransform));
+                icon.transform.SetParent(block.transform, false);
+                var iconRect = (RectTransform)icon.transform;
+                iconRect.anchorMin = new Vector2(0f, .5f);
+                iconRect.anchorMax = new Vector2(0f, .5f);
+                iconRect.pivot = new Vector2(0f, .5f);
+                iconRect.anchoredPosition = new Vector2(width * .28f, 0f);
+                iconRect.sizeDelta = new Vector2(62f, 62f);
+                var iconImage = icon.AddComponent<Image>();
+                iconImage.sprite = ProfileArt.ToSprite(ProfileArt.PowerIcon(128, Color.white));
+                iconImage.preserveAspect = true;
+                iconImage.raycastTarget = false;
+            }
+
+            var labelText = EarthOL.Account.AccountUIBuilder.CreateText(block.transform, name + "Label", label, 42, Color.white, TextAnchor.MiddleCenter);
+            var labelRect = (RectTransform)labelText.transform;
+            labelRect.anchorMin = new Vector2(0f, .5f);
+            labelRect.anchorMax = new Vector2(0f, .5f);
+            labelRect.pivot = new Vector2(0f, .5f);
+            labelRect.anchoredPosition = new Vector2(name == "Logout" ? width * .36f : 0f, 0f);
+            labelRect.sizeDelta = new Vector2(name == "Logout" ? width * .45f : width, 70f);
+            labelText.fontStyle = FontStyle.Bold;
+            labelText.alignment = TextAnchor.MiddleCenter;
+
+            button.onClick.AddListener(() => onClick?.Invoke());
+        }
+
+        public void Show()
+        {
+            if (m_Canvas == null) BuildUi();
+            Refresh();
+            m_Canvas.gameObject.SetActive(true);
+            UpdateInputBlock();
+        }
+
+        public void Hide()
+        {
+            if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
+            UpdateInputBlock();
+        }
+
+        void Refresh()
+        {
+            string nickname = "玩家";
+            if (m_Data != null && m_Data.HasData && !string.IsNullOrEmpty(m_Data.DisplayName)) nickname = m_Data.DisplayName;
+            else if (m_Auth != null && !string.IsNullOrEmpty(m_Auth.LastUsername)) nickname = m_Auth.LastUsername;
+            m_Nickname.text = nickname;
+            RebuildGallery();
+            RefreshIntensity();
+        }
+
+        void RebuildGallery()
+        {
+            foreach (var child in new List<Transform>(GetChildren(m_GalleryContent))) Destroy(child.gameObject);
+            foreach (var texture in m_ThumbTextures) if (texture != null) Destroy(texture);
+            m_ThumbTextures.Clear();
+            m_ShownEntries.Clear();
+
+            if (m_Store != null && m_Store.Entries != null)
+                foreach (var entry in m_Store.Entries)
+                    if (entry != null) m_ShownEntries.Add(entry);
+
+            m_GalleryHint.gameObject.SetActive(m_ShownEntries.Count == 0);
+            float cell = 210f;
+            float gap = 20f;
+            float viewportWidth = 1080f * .92f - 68f;
+            float contentWidth = Mathf.Max(viewportWidth, m_ShownEntries.Count * (cell + gap) - gap);
+            m_GalleryContent.sizeDelta = new Vector2(contentWidth, 0f);
+
+            for (int i = 0; i < m_ShownEntries.Count; i++)
+            {
+                var entry = m_ShownEntries[i];
+                var cellGo = new GameObject("Thumb", typeof(RectTransform));
+                cellGo.transform.SetParent(m_GalleryContent, false);
+                var cellRect = (RectTransform)cellGo.transform;
+                cellRect.anchorMin = new Vector2(0f, .5f);
+                cellRect.anchorMax = new Vector2(0f, .5f);
+                cellRect.pivot = new Vector2(0f, .5f);
+                cellRect.anchoredPosition = new Vector2(i * (cell + gap), 0f);
+                cellRect.sizeDelta = new Vector2(cell, cell);
+                var cellImage = cellGo.AddComponent<Image>();
+                cellImage.color = new Color(.90f, .86f, .78f, 1f);
+                var cellButton = cellGo.AddComponent<Button>();
+                cellButton.targetGraphic = cellImage;
+
+                var texture = m_Store != null ? m_Store.LoadThumbnail(entry) : null;
+                m_ThumbTextures.Add(texture);
+                if (texture != null) cellImage.sprite = ProfileArt.ToSprite(texture);
+                int captured = i;
+                cellButton.onClick.AddListener(() => OpenPreview(captured));
+            }
+        }
+
+        void RefreshIntensity()
+        {
+            int tier = m_Combat != null ? m_Combat.HealthTier : 1;
+            int selected = tier == 2 ? 0 : tier == 0 ? 2 : 1;
+            for (int i = 0; i < m_IntensityImages.Count; i++)
+            {
+                bool isSelected = i == selected;
+                m_IntensityImages[i].color = isSelected ? Cream : new Color(0f, 0f, 0f, 0f);
+                m_IntensityLabels[i].color = DarkText;
+            }
+        }
+
+        void ApplyIntensity(int tier)
+        {
+            if (m_Combat != null) m_Combat.SetHealthTier(tier);
+            RefreshIntensity();
+        }
+
+        void OpenPreview(int index)
+        {
+            if (m_ShownEntries.Count == 0 || m_Preview == null) return;
+            m_Preview.Show(m_ShownEntries, index);
+        }
+
+        void OnLogout()
+        {
+            Hide();
+            var ui = EarthOL.Account.AccountUIController.Instance;
+            if (ui != null) ui.Logout();
+            else if (m_Auth != null) m_Auth.SignOut();
+        }
+
+        public static void UpdateInputBlock()
+        {
+            BodyThrow.BodyPointerFrame.InputBlocked = BlocksGameUi || ScreenshotPreviewController.BlocksGameUi;
+        }
+
+        static List<Transform> GetChildren(Transform parent)
+        {
+            var list = new List<Transform>();
+            foreach (Transform child in parent) list.Add(child);
+            return list;
+        }
+
+        static Button MakeButton(Transform parent, string name, string label, int fontSize, Color color)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var image = go.AddComponent<Image>();
+            image.color = color;
+            var button = go.AddComponent<Button>();
+            button.targetGraphic = image;
+            var colors = button.colors;
+            colors.normalColor = color;
+            colors.highlightedColor = color * .9f;
+            colors.pressedColor = color * .72f;
+            colors.disabledColor = new Color(color.r, color.g, color.b, .45f);
+            colors.fadeDuration = .08f;
+            button.colors = colors;
+
+            var labelGo = new GameObject("Label", typeof(RectTransform));
+            labelGo.transform.SetParent(go.transform, false);
+            var labelRect = (RectTransform)labelGo.transform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = Vector2.zero;
+            labelRect.offsetMax = Vector2.zero;
+            var text = labelGo.AddComponent<Text>();
+            text.font = EarthOL.Account.AccountUIBuilder.DefaultFont;
+            text.text = label;
+            text.fontSize = fontSize;
+            text.fontStyle = FontStyle.Bold;
+            text.color = Color.white;
+            text.alignment = TextAnchor.MiddleCenter;
+            text.raycastTarget = false;
+            return button;
+        }
+
+        static void PlaceTopLeft(RectTransform rect, float x, float y, float width, float height)
+        {
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(x, -y);
+            rect.sizeDelta = new Vector2(width, height);
+        }
+    }
+}

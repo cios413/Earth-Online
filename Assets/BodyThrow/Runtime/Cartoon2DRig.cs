@@ -25,6 +25,7 @@ namespace EarthOL.BodyThrow
         CartoonJellyShell m_Jelly;
         JellySkeletonPalette m_Palette;
         bool m_JellyAntennae;
+        bool m_HideSkeleton;
 
         public int PersonId { get; private set; }
         public JellySkeletonPalette Palette => m_Palette;
@@ -83,6 +84,7 @@ namespace EarthOL.BodyThrow
         }
 
         public void SetHeadArtwork(Sprite sprite) => m_Head?.SetArtwork(sprite);
+        public void SetHideSkeleton(bool hide) => m_HideSkeleton = hide;
         public void SetJellyAntennae(bool enabled) => m_JellyAntennae = enabled;
 
         Cartoon2DPart NewPart(string partName, Sprite sprite, Color color, bool head = false)
@@ -133,6 +135,7 @@ namespace EarthOL.BodyThrow
                 hips -= origin;
                 if (mirror) { shoulderCenter.x = -shoulderCenter.x; hips.x = -hips.x; }
                 m_Torso.SetSegment(shoulderCenter, hips, Vector2.zero, Vector2.Distance(ls, rs)*1.18f, alpha);
+                if (m_HideSkeleton) m_Torso.SetVisible(false);
             }
             else m_Torso.SetVisible(false);
 
@@ -151,6 +154,7 @@ namespace EarthOL.BodyThrow
                 if (mirror) { a.x = -a.x; b.x = -b.x; }
                 float width = Mathf.Max(6f, Vector2.Distance(a, b) * part.width);
                 part.visual.SetSegment(a, b, Vector2.zero, width, alpha);
+                if (m_HideSkeleton) part.visual.SetVisible(false);
             }
             UpdateJelly(poseView, camera, canvasRect, origin, mirror, alpha);
         }
@@ -182,7 +186,7 @@ namespace EarthOL.BodyThrow
                 TryLocal(pose.keypoints[6],camera,canvas,out var rs);
                 width = Mathf.Max(24f,Vector2.Distance(ls,rs));
             }
-            if(m_Torso.IsVisible)
+            if(m_Torso.IsVisible || m_HideSkeleton)
             {
                 var shoulders=m_Torso.DisplayStart;
                 var hips=m_Torso.DisplayEnd;
@@ -194,7 +198,7 @@ namespace EarthOL.BodyThrow
             if(m_Head.IsVisible)m_Jelly.AddHead(m_Head.DisplayCenter,m_Head.DisplaySize.x*.75f);
             foreach(var part in m_Parts)
             {
-                if(!part.visual.IsVisible)continue;
+                if(!part.visual.IsVisible && !m_HideSkeleton)continue;
                 bool leg=part.first>=11;
                 float radius=width*(leg?.235f:.19f);
                 float taper=part.first==7||part.first==8||part.first==13||part.first==14?.9f:1f;

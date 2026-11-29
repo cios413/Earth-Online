@@ -10,6 +10,7 @@ namespace EarthOL.BodyThrow
         public string displayName;
         public Sprite headArtwork;
         public bool jellyAntennae;
+        public bool hideSkeleton;
         public bool Available => headArtwork != null;
     }
 

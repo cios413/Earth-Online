@@ -24,11 +24,6 @@ MonoBehaviour:
     prefab: {fileID: 5922894621355493277, guid: fc841acf1eb17bf408398c1ebfdba6ef, type: 3}
     preview: {fileID: 2800000, guid: dbf91ab97fa41434e847e54a2a3e7cdf, type: 3}
     slimeColor: {r: 0.86003745, g: 0.5573913, b: 0.6763372, a: 1}
-  - key: JellyCube
-    displayName: "3\u53F7 \xB7 \u65B9\u5757"
-    prefab: {fileID: 2154705591769688489, guid: 75be0648aae844449b26624715b48f3b, type: 3}
-    preview: {fileID: 2800000, guid: f5c9c8a904d7ca0458b4b8d1e41fc14f, type: 3}
-    slimeColor: {r: 0.47647387, g: 0.59752727, b: 0.9130027, a: 1}
   - key: Arrow
     displayName: "4\u53F7 \xB7 \u7BAD\u5934"
     prefab: {fileID: 4869882150816833615, guid: fbaaa9bd648c8cc4288313e0d096e284, type: 3}
