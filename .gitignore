@@ -34,3 +34,6 @@ Packages/com.ptc.vuforia.engine-*.tgz
 # 构建产物与 Burst 调试信息，不进入版本控制
 *.apk
 /My project_BurstDebugInformation_DoNotShip/
+
+# Unity ������־
+apk_build.log
