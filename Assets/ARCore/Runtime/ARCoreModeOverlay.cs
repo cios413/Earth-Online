@@ -10,6 +10,8 @@ namespace EarthOL.ARCore
     {
         public static ARCoreModeOverlay Instance { get; private set; }
         static readonly Rect[] s_NoRects = new Rect[0];
+        static readonly Color s_FreeTransitionColor = new Color(.714f, 1f, .235f, 1f);   // 荧光绿 #B6FF3C
+        static readonly Color s_CombatTransitionColor = new Color(.608f, .302f, 1f, 1f);  // 荧光紫 #9B4DFF
 
         ARCoreMainSceneBootstrap m_Bootstrap;
         Rect[] m_ButtonRects = s_NoRects;
@@ -23,6 +25,7 @@ namespace EarthOL.ARCore
         [SerializeField] Texture2D m_SkinIcon;
         ModeSelectUI m_ModeSelect;
         GameHudUI m_Hud;
+        ModeTransition m_Transition;
 
         [Header("HUD · 顶部按钮文案与文字色")]
         [SerializeField] Color buttonTextColor = Color.white;
@@ -136,6 +139,7 @@ namespace EarthOL.ARCore
             ApplyConfig(Resources.Load<OverlayHudConfig>("Config/OverlayHud"));
             m_ModeSelect = CreateModeSelect();
             m_Hud = CreateGameHud();
+            m_Transition = gameObject.AddComponent<ModeTransition>();
         }
 
         ModeSelectUI CreateModeSelect()
@@ -145,9 +149,16 @@ namespace EarthOL.ARCore
                 ? Instantiate(prefab).GetComponent<ModeSelectUI>()
                 : new GameObject("Mode Select UI").AddComponent<ModeSelectUI>();
             ui.Bind();
-            ui.CombatSelected += () => m_Bootstrap?.EnterApp(AppMode.Combat);
-            ui.FreeSelected += () => m_Bootstrap?.EnterApp(AppMode.Free);
+            ui.CombatSelected += () => PlayTransition(AppMode.Combat);
+            ui.FreeSelected += () => PlayTransition(AppMode.Free);
             return ui;
+        }
+
+        void PlayTransition(AppMode mode)
+        {
+            if (m_Transition == null || m_Transition.Playing) return;
+            var color = mode == AppMode.Combat ? s_CombatTransitionColor : s_FreeTransitionColor;
+            m_Transition.Play(color, () => m_Bootstrap?.EnterApp(mode));
         }
 
         GameHudUI CreateGameHud()
