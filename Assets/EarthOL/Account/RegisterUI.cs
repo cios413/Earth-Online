@@ -10,50 +10,67 @@ namespace EarthOL.Account
         public event Action<string, string, string> Submit;
         public event Action GoToLogin;
 
-        InputField m_Username;
-        InputField m_Password;
-        InputField m_Confirm;
-        Text m_Error;
-        Button m_RegisterButton;
-        Button m_BackButton;
+        [SerializeField] InputField m_Username;
+        [SerializeField] InputField m_Password;
+        [SerializeField] InputField m_Confirm;
+        [SerializeField] Text m_Error;
+        [SerializeField] Button m_RegisterButton;
+        [SerializeField] Button m_BackButton;
+        [SerializeField] Button m_PasswordEye;
+        [SerializeField] Button m_ConfirmEye;
 
+        /// <summary>构建视觉结构并回填序列化引用。编辑器生成预制体时调用；运行期仅在预制体缺失时兜底调用。</summary>
         public void Build(Transform parent)
         {
-            AccountUIBuilder.CreateBackground(parent, "Background", AccountUIBuilder.Background);
+            AccountUIBuilder.CreateArtworkBackground(parent, "Background", "02-register");
 
-            var title = AccountUIBuilder.CreateText(parent, "Title", "Earth Online", 52, AccountUIBuilder.White, TextAnchor.MiddleCenter);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)title.transform, -120f, 900f, 72f);
+            var avatarSprite = AccountUIBuilder.LoadUISprite("reg-avatar");
+            if (avatarSprite != null)
+            {
+                var avatar = new GameObject("AvatarArtwork", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                avatar.transform.SetParent(parent, false);
+                var avatarImage = avatar.GetComponent<Image>();
+                avatarImage.sprite = avatarSprite;
+                avatarImage.preserveAspect = true;
+                AccountUIBuilder.PlaceTopCenter((RectTransform)avatar.transform, -425f, 310f, 230f);
+            }
 
-            var subtitle = AccountUIBuilder.CreateText(parent, "Subtitle", "注册新账号", 34, AccountUIBuilder.Hint, TextAnchor.MiddleCenter);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)subtitle.transform, -205f, 900f, 54f);
+            m_Username = AccountUIBuilder.CreateArtworkInputField(parent, "Username", "reg-nick", InputField.ContentType.Standard);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Username.transform.parent, -1005f, 860f, 214f);
 
-            m_Username = AccountUIBuilder.CreateInputField(parent, "Username", "用户名（3-20 位，字母 / 数字 / - _ .）", InputField.ContentType.Standard);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Username.transform, -295f, 680f, 88f);
+            m_Password = AccountUIBuilder.CreateArtworkInputField(parent, "Password", "reg-pass", InputField.ContentType.Password);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Password.transform.parent, -1215f, 860f, 214f);
+            m_PasswordEye = AccountUIBuilder.CreateEyeToggle(m_Password);
 
-            m_Password = AccountUIBuilder.CreateInputField(parent, "Password", "密码（8-64 位）", InputField.ContentType.Password);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Password.transform, -420f, 680f, 88f);
-            AccountUIBuilder.CreateEyeToggle(m_Password);
-
-            m_Confirm = AccountUIBuilder.CreateInputField(parent, "Confirm", "再次输入密码", InputField.ContentType.Password);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Confirm.transform, -545f, 680f, 88f);
-            AccountUIBuilder.CreateEyeToggle(m_Confirm);
+            m_Confirm = AccountUIBuilder.CreateArtworkInputField(parent, "Confirm", "reg-confirmpass", InputField.ContentType.Password);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Confirm.transform.parent, -1425f, 860f, 214f);
+            m_ConfirmEye = AccountUIBuilder.CreateEyeToggle(m_Confirm);
 
             var hint = AccountUIBuilder.CreateText(parent, "Hint",
-                "密码需包含大写字母、小写字母、数字和符号。\n本游戏不提供找回密码功能，请妥善保存密码。",
+                "密码需包含大写字母、小写字母、数字和符号。",
                 22, AccountUIBuilder.Hint, TextAnchor.UpperLeft);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)hint.transform, -660f, 680f, 120f);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)hint.transform, -1640f, 780f, 55f);
 
             m_Error = AccountUIBuilder.CreateText(parent, "Error", string.Empty, 23, AccountUIBuilder.Error, TextAnchor.UpperLeft);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Error.transform, -800f, 680f, 120f);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Error.transform, -1690f, 780f, 45f);
 
-            m_RegisterButton = AccountUIBuilder.CreateButton(parent, "RegisterButton", "注  册", 34);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_RegisterButton.transform, -950f, 680f, 104f);
+            m_RegisterButton = AccountUIBuilder.CreateArtworkButton(parent, "RegisterButton", "reg-confirm");
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_RegisterButton.transform, -1745f, 600f, 142f);
 
             m_BackButton = AccountUIBuilder.CreateLinkButton(parent, "BackLink", "返回登录", 24);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_BackButton.transform, -1080f, 680f, 56f);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_BackButton.transform, -2015f, 700f, 78f);
+        }
 
-            m_RegisterButton.onClick.AddListener(OnRegisterClicked);
-            m_BackButton.onClick.AddListener(() => GoToLogin?.Invoke());
+        /// <summary>运行期绑定事件（预制体不序列化代码监听器）。</summary>
+        public void Bind()
+        {
+            if (m_RegisterButton != null) m_RegisterButton.onClick.AddListener(OnRegisterClicked);
+            if (m_BackButton != null) m_BackButton.onClick.AddListener(() => GoToLogin?.Invoke());
+            AccountUIBuilder.WireEyeToggle(m_PasswordEye, m_Password);
+            AccountUIBuilder.WireEyeToggle(m_ConfirmEye, m_Confirm);
+            AccountUIBuilder.WireInputFillEffect(m_Username);
+            AccountUIBuilder.WireInputFillEffect(m_Password);
+            AccountUIBuilder.WireInputFillEffect(m_Confirm);
         }
 
         void OnRegisterClicked()

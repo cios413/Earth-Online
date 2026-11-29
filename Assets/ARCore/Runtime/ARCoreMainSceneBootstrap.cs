@@ -101,17 +101,27 @@ namespace EarthOL.ARCore
             ScreenshotStore = gameObject.AddComponent<GameScreenshotStore>();
             var combatSnapshots = GetComponent<EarthOL.Combat.CombatSnapshotCapture>();
             if (combatSnapshots != null) combatSnapshots.GameScreenshots = ScreenshotStore;
-            var preview = new GameObject("Screenshot Preview").AddComponent<ScreenshotPreviewController>();
+            var preview = CreateUi<ScreenshotPreviewController>("UIPrefabs/ScreenshotPreview", "Screenshot Preview");
             preview.Configure(ScreenshotStore);
-            preview.BuildUi();
-            ProfileCenter = new GameObject("Profile Center").AddComponent<ProfileCenterController>();
+            preview.Bind();
+
+            ProfileCenter = CreateUi<ProfileCenterController>("UIPrefabs/ProfileCenter", "Profile Center");
             ProfileCenter.Configure(PlayerDataService.Instance, AuthenticationManager.Instance,
                 CombatController, ScreenshotStore, preview);
-            ProfileCenter.BuildUi();
+            ProfileCenter.Bind();
             var light = new GameObject("ARCore Light").AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.1f;
             light.transform.rotation = Quaternion.Euler(45f, -30f, 0f);
+        }
+
+        /// <summary>优先从可编辑预制体实例化 UI；预制体缺失时回退为代码构建（Bind 内部会兜底 BuildUi）。</summary>
+        static T CreateUi<T>(string prefabResourcePath, string fallbackName) where T : Component
+        {
+            var prefab = Resources.Load<GameObject>(prefabResourcePath);
+            return prefab != null
+                ? Instantiate(prefab).GetComponent<T>()
+                : new GameObject(fallbackName).AddComponent<T>();
         }
 
         public void EnterApp(AppMode mode)

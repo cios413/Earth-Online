@@ -17,9 +17,40 @@ namespace EarthOL.ARCore
         GameMode m_Mode = GameMode.Deform;
         bool m_StickerSkinPickerOpen;
         Vector2 m_SkinScroll;
-        Texture2D m_AvatarIcon, m_CameraIcon;
-        string m_Toast;
-        float m_ToastUntil;
+        [SerializeField] Texture2D m_AvatarIcon;
+        [SerializeField] Texture2D m_CameraIcon;
+        [SerializeField] Texture2D m_BackIcon;
+        [SerializeField] Texture2D m_SkinIcon;
+        ModeSelectUI m_ModeSelect;
+        GameHudUI m_Hud;
+
+        [Header("HUD · 顶部按钮文案与文字色")]
+        [SerializeField] Color buttonTextColor = Color.white;
+        [SerializeField] string backButtonText = "返回选择";
+        [SerializeField] string restartButtonText = "重新选择";
+        [SerializeField] string stickerButtonText = "人物\n贴图";
+        [SerializeField] string showcaseButtonText = "老鼠干";
+
+        [Header("HUD · 按钮高亮色")]
+        [SerializeField] Color buttonNormalColor = new Color(.68f, .75f, .82f);
+        [SerializeField] Color stickerActiveColor = new Color(.35f, .78f, .72f);
+        [SerializeField] Color showcaseActiveColor = new Color(.36f, .62f, .80f);
+
+        [Header("HUD · 展示弹窗文案")]
+        [SerializeField] string exitShowcaseText = "退出展示";
+        [SerializeField] string replaceShowcaseText = "替换背包中的老鼠干";
+        [SerializeField] string deleteShowcaseText = "删除该老鼠干";
+
+        [Header("HUD · 提示/面板")]
+        [SerializeField] Color toastBackgroundColor = new Color(0f, 0f, 0f, .6f);
+        [SerializeField] Color panelColor = new Color(.055f, .09f, .13f, .98f);
+        [SerializeField] Color showcaseDimColor = new Color(.20f, .22f, .24f, .70f);
+        [SerializeField] Color detectionTextColor = Color.white;
+        [SerializeField] string skinPickerTitle = "贴图皮肤";
+        [SerializeField] string skinPickerHint = "用于之后生成的贴图";
+        [SerializeField] string skinPickerBackText = "返回形变";
+        [SerializeField] string showcaseSidebarTitle = "老鼠干";
+        [SerializeField] string showcaseSidebarEmptyText = "长按人物以抓取老鼠干";
         bool m_ShowcaseSidebarOpen;
         Vector2 m_ShowcaseSidebarScroll;
         bool m_SidebarDragging;
@@ -79,6 +110,7 @@ namespace EarthOL.ARCore
         {
             if (Instance == null) return false;
             var guiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+            if (Instance.m_Hud != null && Instance.m_Hud.IsOverClickable(screenPosition)) return true;
             if (Instance.IsStickerSkinPickerOpen && Instance.StickerSkinPanelRect.Contains(guiPoint)) return true;
             if (Instance.m_ShowcaseSidebarOpen && Instance.ShowcaseSidebarRect().Contains(guiPoint)) return true;
             foreach (var rect in Instance.m_ButtonRects) if (rect.Contains(guiPoint)) return true;
@@ -101,6 +133,67 @@ namespace EarthOL.ARCore
         {
             Instance = this;
             m_Bootstrap = bootstrap;
+            ApplyConfig(Resources.Load<OverlayHudConfig>("Config/OverlayHud"));
+            m_ModeSelect = CreateModeSelect();
+            m_Hud = CreateGameHud();
+        }
+
+        ModeSelectUI CreateModeSelect()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/ModeSelect");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<ModeSelectUI>()
+                : new GameObject("Mode Select UI").AddComponent<ModeSelectUI>();
+            ui.Bind();
+            ui.CombatSelected += () => m_Bootstrap?.EnterApp(AppMode.Combat);
+            ui.FreeSelected += () => m_Bootstrap?.EnterApp(AppMode.Free);
+            return ui;
+        }
+
+        GameHudUI CreateGameHud()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/GameHud");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<GameHudUI>()
+                : new GameObject("Game HUD UI").AddComponent<GameHudUI>();
+            ui.Bind();
+            ui.BackClicked += () => { CloseStickerSkinPicker(); m_Bootstrap.ReturnToSelection(); };
+            ui.RestartClicked += () => m_Bootstrap.RestartToSelection();
+            ui.ProfileClicked += OpenProfileCenter;
+            ui.ScreenshotClicked += CaptureGameScreenshot;
+            ui.StickerClicked += ToggleStickerSkinPicker;
+            ui.ShowcaseClicked += ToggleShowcaseSidebar;
+            ui.Hide();
+            return ui;
+        }
+
+        void ApplyConfig(OverlayHudConfig config)
+        {
+            if (config == null) return;
+            m_AvatarIcon = config.avatarIcon;
+            m_CameraIcon = config.cameraIcon;
+            m_BackIcon = config.backIcon;
+            m_SkinIcon = config.skinIcon;
+            buttonTextColor = config.buttonTextColor;
+            backButtonText = config.backButtonText;
+            restartButtonText = config.restartButtonText;
+            stickerButtonText = config.stickerButtonText;
+            showcaseButtonText = config.showcaseButtonText;
+            buttonNormalColor = config.buttonNormalColor;
+            stickerActiveColor = config.stickerActiveColor;
+            showcaseActiveColor = config.showcaseActiveColor;
+            exitShowcaseText = config.exitShowcaseText;
+            replaceShowcaseText = config.replaceShowcaseText;
+            deleteShowcaseText = config.deleteShowcaseText;
+            toastBackgroundColor = config.toastBackgroundColor;
+            panelColor = config.panelColor;
+            showcaseDimColor = config.showcaseDimColor;
+            detectionTextColor = config.detectionTextColor;
+            skinPickerTitle = config.skinPickerTitle;
+            skinPickerHint = config.skinPickerHint;
+            skinPickerBackText = config.skinPickerBackText;
+            showcaseSidebarTitle = config.showcaseSidebarTitle;
+            showcaseSidebarEmptyText = config.showcaseSidebarEmptyText;
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -184,11 +277,7 @@ namespace EarthOL.ARCore
             }
         }
 
-        void ShowToast(string message)
-        {
-            m_Toast = message;
-            m_ToastUntil = Time.unscaledTime + 1.2f;
-        }
+        void ShowToast(string message) => m_Hud?.ShowToast(message);
 
         void OnGUI()
         {
@@ -196,94 +285,61 @@ namespace EarthOL.ARCore
             if (EarthOL.Profile.GameScreenshotStore.HideUiForCapture) return;
             if (EarthOL.Account.AccountUIController.BlocksGameUi) return;
             if (EarthOL.Profile.ProfileCenterController.BlocksGameUi || EarthOL.Profile.ScreenshotPreviewController.BlocksGameUi) return;
-            if (!m_Bootstrap.SessionActive) { DrawEntry(); return; }
+            if (!m_Bootstrap.SessionActive) { m_ModeSelect?.Show(m_Bootstrap.IsInitializing); m_Hud?.Hide(); return; }
+            m_ModeSelect?.Hide();
+            m_Hud?.Show();
+            m_Hud?.SetMode(m_Bootstrap.SelectedAppMode);
+            m_Hud?.SetStickerActive(m_Mode == GameMode.Sticker);
+            m_Hud?.SetShowcaseActive(m_ShowcaseSidebarOpen);
+
             bool presenting = IsShowingShowcase;
             if (presenting) DrawShowcaseBackground();
-            DrawSharedControls(presenting);
+            DrawPresentingButtons(presenting);
             if (!m_Bootstrap.SessionActive) return;
             if (presenting) DrawShowcaseModel();
-            else DrawDetectionStatus();
+            else UpdateDetectionStatus();
             m_Bootstrap.FreeWheel.Draw();
             if (IsStickerSkinPickerOpen) DrawStickerSkinPicker();
             DrawShowcaseSidebar();
             m_Bootstrap.CombatController?.DrawOverlay(presenting);
-            DrawToast();
         }
 
-        void DrawSharedControls(bool presenting)
+        void DrawPresentingButtons(bool presenting)
         {
+            m_ShowcaseExitRect = default;
+            if (!presenting) { m_ButtonRects = s_NoRects; return; }
+
             float scale = Mathf.Min(Screen.width / 1260f, Screen.height / 2732f);
             float pad = Mathf.Max(10f, 24f * scale);
             float height = Mathf.Max(44f, 76f * scale);
             float width = Mathf.Max(100f, 176f * scale);
             Rect safe = Screen.safeArea;
-            float top = Mathf.Max(pad, Screen.height - safe.yMax + pad);
-            var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.Max(14, Mathf.RoundToInt(25f * scale)), wordWrap = true };
+            var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.Max(14, Mathf.RoundToInt(25f * scale)), wordWrap = true,
+                font = Resources.Load<Font>("Fonts/JT171") };
             var rects = new List<Rect>(6);
 
-            var back = new Rect(Mathf.Max(pad, safe.xMin + pad), top, width, height);
-            rects.Add(back);
-            if (GUI.Button(back, "返回选择", style)) { CloseStickerSkinPicker(); m_Bootstrap.ReturnToSelection(); m_ButtonRects = s_NoRects; return; }
-
-            var detection = new Rect((Screen.width - width) * .5f, top, width, height);
-            rects.Add(detection);
-            if (GUI.Button(detection, "重新选择", style)) m_Bootstrap.RestartToSelection();
-
-            float iconSide = Mathf.Max(78f, 112f * scale);
-            float iconX = Mathf.Min(Screen.width - pad, safe.xMax - pad) - iconSide;
-            var profileBtn = new Rect(iconX, top, iconSide, iconSide);
-            var shotBtn = new Rect(iconX, profileBtn.yMax + Mathf.Max(14f, 20f * scale), iconSide, iconSide);
-            rects.Add(profileBtn); rects.Add(shotBtn);
-            EnsureTopIcons();
-            if (GUI.Button(profileBtn, GUIContent.none, GUIStyle.none)) OpenProfileCenter();
-            GUI.DrawTexture(profileBtn, m_AvatarIcon, ScaleMode.ScaleToFit, true);
-            if (GUI.Button(shotBtn, GUIContent.none, GUIStyle.none)) CaptureGameScreenshot();
-            GUI.DrawTexture(shotBtn, m_CameraIcon, ScaleMode.ScaleToFit, true);
-
-            float side = Mathf.Max(68f, 106f * scale);
-            float x = Mathf.Min(Screen.width - pad, safe.xMax - pad) - side;
-            if (m_Bootstrap.SelectedAppMode == AppMode.Free)
+            float replaceWidth = Mathf.Max(280f, 390f * scale);
+            Rect preview = m_Bootstrap.ShowcaseController.PreviewRect;
+            float exitY = preview.yMax + pad;
+            float buttonsTotal = height * 3f + pad * 2f;
+            float maxY = Screen.height - buttonsTotal - Mathf.Max(pad, safe.yMin + pad);
+            if (exitY > maxY) exitY = Mathf.Max(preview.yMin + pad, maxY);
+            m_ShowcaseExitRect = new Rect((Screen.width - width) * .5f, exitY, width, height);
+            rects.Add(m_ShowcaseExitRect);
+            if (GUI.Button(m_ShowcaseExitRect, exitShowcaseText, style)) m_Bootstrap.ShowcaseController.ExitPresentation();
+            var replaceRect = new Rect((Screen.width - replaceWidth) * .5f, m_ShowcaseExitRect.yMax + pad * .5f, replaceWidth, height);
+            rects.Add(replaceRect);
+            if (GUI.Button(replaceRect, replaceShowcaseText, style))
             {
-                var sticker = new Rect(x, Screen.height * .43f - side * 2f - pad, side, side);
-                rects.Add(sticker);
-                Color stickerOld = GUI.backgroundColor;
-                GUI.backgroundColor = m_Mode == GameMode.Sticker ? new Color(.35f, .78f, .72f) : new Color(.68f, .75f, .82f);
-                if (GUI.Button(sticker, "人物\n贴图", style))
-                    ToggleStickerSkinPicker();
-                GUI.backgroundColor = stickerOld;
+                m_Bootstrap.ShowcaseController.PromoteCurrentToLatest();
+                ShowToast("已替换背包中的老鼠干");
             }
-            var showcase = new Rect(x, Screen.height * .43f + pad, side, side);
-            rects.Add(showcase);
-            Color old = GUI.backgroundColor;
-            GUI.backgroundColor = m_ShowcaseSidebarOpen ? new Color(.36f, .62f, .80f) : new Color(.68f, .75f, .82f);
-            if (GUI.Button(showcase, "老鼠干", style)) ToggleShowcaseSidebar();
-            GUI.backgroundColor = old;
-            m_ShowcaseExitRect = default;
-            if (presenting)
+            var deleteRect = new Rect((Screen.width - replaceWidth) * .5f, replaceRect.yMax + pad * .5f, replaceWidth, height);
+            rects.Add(deleteRect);
+            if (GUI.Button(deleteRect, deleteShowcaseText, style))
             {
-                float replaceWidth = Mathf.Max(280f, 390f * scale);
-                Rect preview = m_Bootstrap.ShowcaseController.PreviewRect;
-                float exitY = preview.yMax + pad;
-                float buttonsTotal = height * 3f + pad * 2f;
-                float maxY = Screen.height - buttonsTotal - Mathf.Max(pad, safe.yMin + pad);
-                if (exitY > maxY) exitY = Mathf.Max(preview.yMin + pad, maxY);
-                m_ShowcaseExitRect = new Rect((Screen.width - width) * .5f, exitY, width, height);
-                rects.Add(m_ShowcaseExitRect);
-                if (GUI.Button(m_ShowcaseExitRect, "退出展示", style)) m_Bootstrap.ShowcaseController.ExitPresentation();
-                var replaceRect = new Rect((Screen.width - replaceWidth) * .5f, m_ShowcaseExitRect.yMax + pad * .5f, replaceWidth, height);
-                rects.Add(replaceRect);
-                if (GUI.Button(replaceRect, "替换背包中的老鼠干", style))
-                {
-                    m_Bootstrap.ShowcaseController.PromoteCurrentToLatest();
-                    ShowToast("已替换背包中的老鼠干");
-                }
-                var deleteRect = new Rect((Screen.width - replaceWidth) * .5f, replaceRect.yMax + pad * .5f, replaceWidth, height);
-                rects.Add(deleteRect);
-                if (GUI.Button(deleteRect, "删除该老鼠干", style))
-                {
-                    m_Bootstrap.ShowcaseController.RemoveCurrentEntry();
-                    m_Bootstrap.ShowcaseController.ExitPresentation();
-                }
+                m_Bootstrap.ShowcaseController.RemoveCurrentEntry();
+                m_Bootstrap.ShowcaseController.ExitPresentation();
             }
             m_ButtonRects = rects.ToArray();
         }
@@ -292,8 +348,9 @@ namespace EarthOL.ARCore
         {
             if (m_AvatarIcon == null)
                 m_AvatarIcon = EarthOL.Profile.ProfileArt.PersonIcon(128, new Color(0.608f, 0.302f, 1f, 1f), Color.white);
-            if (m_CameraIcon == null)
-                m_CameraIcon = EarthOL.Profile.ProfileArt.CameraIcon(128, new Color(0.906f, 0.216f, 0.369f, 1f), Color.white);
+            if (m_CameraIcon == null) m_CameraIcon = Resources.Load<Texture2D>("UI/btn-shot");
+            if (m_CameraIcon == null) m_CameraIcon = EarthOL.Profile.ProfileArt.CameraIcon(128, new Color(0.906f, 0.216f, 0.369f, 1f), Color.white);
+            if (m_BackIcon == null) m_BackIcon = Resources.Load<Texture2D>("UI/btn-back");
         }
 
         void OpenProfileCenter()
@@ -307,36 +364,10 @@ namespace EarthOL.ARCore
             var store = m_Bootstrap != null ? m_Bootstrap.ScreenshotStore : null;
             if (store == null)
             {
-                m_Toast = "截图失败";
-                m_ToastUntil = Time.unscaledTime + 1.2f;
+                ShowToast("截图失败");
                 return;
             }
-            store.Capture((ok, entry) =>
-            {
-                m_Toast = ok ? "截图已保存" : "截图失败";
-                m_ToastUntil = Time.unscaledTime + 1.2f;
-            });
-        }
-
-        void DrawToast()
-        {
-            if (string.IsNullOrEmpty(m_Toast)) return;
-            if (Time.unscaledTime >= m_ToastUntil) { m_Toast = null; return; }
-            float scale = Mathf.Min(Screen.width / 1260f, Screen.height / 2732f);
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = Mathf.Max(16, Mathf.RoundToInt(28f * scale)),
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = Color.white }
-            };
-            float width = Mathf.Min(Screen.width * .8f, 600f);
-            float height = 64f;
-            var rect = new Rect((Screen.width - width) * .5f, Screen.height * .18f, width, height);
-            Color old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, .6f);
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = old;
-            GUI.Label(rect, m_Toast, style);
+            store.Capture((ok, entry) => ShowToast(ok ? "截图已保存" : "截图失败"));
         }
 
         void DrawStickerSkinPicker()
@@ -345,17 +376,19 @@ namespace EarthOL.ARCore
             float gap = Mathf.Max(8f, panel.width * .045f);
             float header = Mathf.Max(32f, panel.height * .11f);
             Color previous = GUI.color;
-            GUI.color = new Color(.055f, .09f, .13f, .98f);
+            GUI.color = panelColor;
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
             GUI.color = previous;
             var title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(16, Mathf.RoundToInt(panel.width * .078f)),
-                alignment = TextAnchor.MiddleLeft, normal = { textColor = Color.white } };
-            GUI.Label(new Rect(panel.x + gap, panel.y + gap, panel.width * .65f, header), "贴图皮肤", title);
+                font = Resources.Load<Font>("Fonts/JT171"),
+                alignment = TextAnchor.MiddleLeft, normal = { textColor = buttonTextColor } };
+            GUI.Label(new Rect(panel.x + gap, panel.y + gap, panel.width * .65f, header), skinPickerTitle, title);
             if (GUI.Button(new Rect(panel.xMax - gap - header, panel.y + gap, header, header), "×"))
             { CloseStickerSkinPicker(); return; }
             var hint = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(12, Mathf.RoundToInt(panel.width * .052f)),
+                font = Resources.Load<Font>("Fonts/JT171"),
                 wordWrap = true, normal = { textColor = new Color(.71f, .83f, .89f) } };
-            GUI.Label(new Rect(panel.x + gap, panel.y + header + gap, panel.width - gap * 2, header), "用于之后生成的贴图", hint);
+            GUI.Label(new Rect(panel.x + gap, panel.y + header + gap, panel.width - gap * 2, header), skinPickerHint, hint);
 
             var catalog = m_Bootstrap.CartoonCanvas.SkinCatalog;
             var skins = catalog != null ? catalog.entries : null;
@@ -393,7 +426,7 @@ namespace EarthOL.ARCore
             }
             GUI.EndScrollView();
             if (selected) return;
-            if (GUI.Button(new Rect(panel.x + gap, panel.yMax - header - gap, panel.width - gap * 2, header), "返回形变"))
+            if (GUI.Button(new Rect(panel.x + gap, panel.yMax - header - gap, panel.width - gap * 2, header), skinPickerBackText))
                 Apply(GameMode.Deform);
         }
 
@@ -404,7 +437,7 @@ namespace EarthOL.ARCore
             var entries = m_Bootstrap.ShowcaseController.Entries;
             Rect panel = ShowcaseSidebarRect();
             Color previous = GUI.color;
-            GUI.color = new Color(.055f, .09f, .13f, .98f);
+            GUI.color = panelColor;
             GUI.DrawTexture(panel, Texture2D.whiteTexture);
             GUI.color = previous;
             float gap = Mathf.Max(8f, panel.width * .045f);
@@ -412,10 +445,11 @@ namespace EarthOL.ARCore
             var title = new GUIStyle(GUI.skin.label)
             {
                 fontSize = Mathf.Max(16, Mathf.RoundToInt(panel.width * .078f)),
+                font = Resources.Load<Font>("Fonts/JT171"),
                 alignment = TextAnchor.MiddleLeft,
                 normal = { textColor = Color.white }
             };
-            GUI.Label(new Rect(panel.x + gap, panel.y + gap, panel.width * .65f, header), "老鼠干", title);
+            GUI.Label(new Rect(panel.x + gap, panel.y + gap, panel.width * .65f, header), showcaseSidebarTitle, title);
             if (GUI.Button(new Rect(panel.xMax - gap - header, panel.y + gap, header, header), "×"))
             { m_ShowcaseSidebarOpen = false; return; }
 
@@ -424,12 +458,13 @@ namespace EarthOL.ARCore
                 var empty = new GUIStyle(GUI.skin.label)
                 {
                     fontSize = Mathf.Max(16, Mathf.RoundToInt(panel.width * .06f)),
+                    font = Resources.Load<Font>("Fonts/JT171"),
                     alignment = TextAnchor.MiddleCenter,
                     wordWrap = true,
                     normal = { textColor = Color.white }
                 };
                 GUI.Label(new Rect(panel.x + gap, panel.y + header + gap, panel.width - gap * 2f, panel.height - header - gap * 2f),
-                    "长按人物以抓取老鼠干", empty);
+                    showcaseSidebarEmptyText, empty);
                 return;
             }
 
@@ -473,42 +508,10 @@ namespace EarthOL.ARCore
             return new Rect(Mathf.Max(pad, right - width), top, width, height);
         }
 
-        void DrawEntry()
-        {
-            m_ButtonRects = s_NoRects;
-            Color previous = GUI.color;
-            GUI.color = new Color(.06f, .09f, .14f, 1f);
-            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
-            GUI.color = previous;
-            float width = Mathf.Min(Screen.width * .80f, 700f);
-            float x = (Screen.width - width) * .5f;
-            float height = Mathf.Clamp(Screen.height * .085f, 80f, 140f);
-            var title = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter,
-                fontSize = Mathf.RoundToInt(Mathf.Clamp(Screen.width * .055f, 28f, 58f)),
-                normal = { textColor = Color.white } };
-            GUI.Label(new Rect(x, Screen.height * .23f, width, height), "Earth Online", title);
-            var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.RoundToInt(height * .30f) };
-            bool wasEnabled = GUI.enabled;
-            GUI.enabled = !m_Bootstrap.IsInitializing;
-            if (GUI.Button(new Rect(x, Screen.height * .40f, width, height), "战斗模式", button))
-                m_Bootstrap.EnterApp(AppMode.Combat);
-            if (GUI.Button(new Rect(x, Screen.height * .40f + height * 1.3f, width, height), "自由模式", button))
-                m_Bootstrap.EnterApp(AppMode.Free);
-            GUI.enabled = wasEnabled;
-            var subtitle = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter,
-                fontSize = Mathf.RoundToInt(Mathf.Clamp(height * .19f, 15f, 25f)), wordWrap = true,
-                normal = { textColor = new Color(.75f, .82f, .89f) } };
-            GUI.Label(new Rect(x, Screen.height * .40f + height * 2.8f, width, height),
-                m_Bootstrap.IsInitializing ? "正在准备相机与人物识别…" : "选择你的玩法", subtitle);
-        }
-
-        void DrawDetectionStatus()
+        void UpdateDetectionStatus()
         {
             var manager = m_Bootstrap != null ? m_Bootstrap.DetectionManager : null;
-            if (manager == null) return;
-            float scale = Mathf.Min(Screen.width / 1260f, Screen.height / 2732f);
-            float pad = Mathf.Max(10f, 24f * scale);
-            float top = Mathf.Max(pad, Screen.height - Screen.safeArea.yMax + pad) + Mathf.Max(44f, 76f * scale) + pad * .5f;
+            if (manager == null) { m_Hud?.SetDetectionStatus(string.Empty); return; }
             string state = manager.State switch
             {
                 PersonDetectionState.LoadingModel => "加载模型",
@@ -520,18 +523,13 @@ namespace EarthOL.ARCore
             };
             string text = $"{state}   人物 {manager.TrackedPersonCount}   " +
                 $"YOLO {manager.MeasuredDetectionFramesPerSecond:F1}/{manager.EffectiveDetectionFramesPerSecond:F1} Hz";
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                fontSize = Mathf.RoundToInt(Mathf.Clamp(Screen.height * .014f, 15f, 22f)),
-                normal = { textColor = Color.white }
-            };
-            GUI.Label(new Rect(pad, top, Screen.width - pad * 2f, 32f), text, style);
+            m_Hud?.SetDetectionStatus(text);
         }
 
-        static void DrawShowcaseBackground()
+        void DrawShowcaseBackground()
         {
             Color previous = GUI.color;
-            GUI.color = new Color(.20f, .22f, .24f, .70f);
+            GUI.color = showcaseDimColor;
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = previous;
         }

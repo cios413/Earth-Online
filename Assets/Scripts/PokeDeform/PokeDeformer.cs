@@ -346,6 +346,7 @@ namespace EarthOL.Deform
         void PlayVibration()
         {
             if (!vibrateOnPoke) return;
+            if (!VibrationFeedback.Enabled) return;
             if (Time.unscaledTime - m_LastVibrateTime < vibrateCooldown) return;
 
             m_LastVibrateTime = Time.unscaledTime;

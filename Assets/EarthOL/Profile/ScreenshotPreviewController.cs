@@ -15,17 +15,24 @@ namespace EarthOL.Profile
         public static ScreenshotPreviewController Instance { get; private set; }
         public static bool BlocksGameUi => Instance != null && Instance.Canvas != null && Instance.Canvas.gameObject.activeSelf;
 
-        Canvas m_Canvas;
         GameScreenshotStore m_Store;
         List<ScreenshotEntry> m_Entries = new List<ScreenshotEntry>();
         int m_Index = -1;
-        Image m_Image;
-        Text m_Counter;
-        Button m_SaveButton;
-        GameObject m_ConfirmPanel;
-        Text m_Toast;
         float m_ToastUntil;
         bool m_Saving;
+
+        [SerializeField] Canvas m_Canvas;
+        [SerializeField] Image m_Image;
+        [SerializeField] Text m_Counter;
+        [SerializeField] Button m_SaveButton;
+        [SerializeField] GameObject m_ConfirmPanel;
+        [SerializeField] Text m_Toast;
+        [SerializeField] Button m_CloseButton;
+        [SerializeField] Button m_PrevButton;
+        [SerializeField] Button m_NextButton;
+        [SerializeField] Button m_DeleteButton;
+        [SerializeField] Button m_CancelButton;
+        [SerializeField] Button m_ConfirmButton;
 
         public Canvas Canvas => m_Canvas;
         public event System.Action Changed;
@@ -35,6 +42,7 @@ namespace EarthOL.Profile
 
         public void Configure(GameScreenshotStore store) => m_Store = store;
 
+        /// <summary>构建视觉结构并回填序列化引用。编辑器生成预制体时调用。</summary>
         public void BuildUi()
         {
             m_Canvas = EarthOL.Account.AccountUIBuilder.CreateCanvas("ScreenshotPreviewCanvas", 310);
@@ -74,33 +82,28 @@ namespace EarthOL.Profile
             m_Image.preserveAspect = true;
             m_Image.raycastTarget = false;
 
-            var close = MakeGlyphButton(root, "CloseButton", "×", 62, Cream);
-            Place(close.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
+            m_CloseButton = MakeGlyphButton(root, "CloseButton", "×", 62, Cream);
+            Place(m_CloseButton.transform, new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(pad, -pad), new Vector2(108f, 108f));
-            close.onClick.AddListener(Hide);
 
             float arrowWidth = 120f;
             float arrowHeight = 160f;
             float arrowOffset = sideInset - arrowWidth - 24f;
-            var left = MakeButton(root, "PrevButton", "<", 76, Cream);
-            Place(left.transform, new Vector2(0f, .5f), new Vector2(0f, .5f), new Vector2(0f, .5f),
+            m_PrevButton = MakeButton(root, "PrevButton", "<", 76, Cream);
+            Place(m_PrevButton.transform, new Vector2(0f, .5f), new Vector2(0f, .5f), new Vector2(0f, .5f),
                 new Vector2(arrowOffset, 0f), new Vector2(arrowWidth, arrowHeight));
-            left.onClick.AddListener(Prev);
 
-            var right = MakeButton(root, "NextButton", ">", 76, Cream);
-            Place(right.transform, new Vector2(1f, .5f), new Vector2(1f, .5f), new Vector2(1f, .5f),
+            m_NextButton = MakeButton(root, "NextButton", ">", 76, Cream);
+            Place(m_NextButton.transform, new Vector2(1f, .5f), new Vector2(1f, .5f), new Vector2(1f, .5f),
                 new Vector2(-arrowOffset, 0f), new Vector2(arrowWidth, arrowHeight));
-            right.onClick.AddListener(Next);
 
             m_SaveButton = MakeButton(root, "SaveButton", "保存到本地", 30, Rose);
             Place(m_SaveButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(pad, 34f), new Vector2(470f, 112f));
-            m_SaveButton.onClick.AddListener(SaveToGallery);
 
-            var deleteButton = MakeButton(root, "DeleteButton", "删除截图", 30, Purple);
-            Place(deleteButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+            m_DeleteButton = MakeButton(root, "DeleteButton", "删除截图", 30, Purple);
+            Place(m_DeleteButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-pad, 34f), new Vector2(470f, 112f));
-            deleteButton.onClick.AddListener(RequestDelete);
 
             m_Counter = EarthOL.Account.AccountUIBuilder.CreateText(root, "Counter", string.Empty, 24, Cream, TextAnchor.UpperCenter);
             Place(m_Counter.transform, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(.5f, 1f),
@@ -114,7 +117,24 @@ namespace EarthOL.Profile
             m_Toast.enabled = false;
 
             BuildConfirmPanel(root);
-            m_Canvas.gameObject.SetActive(false);
+            // 预制体里保持可见，便于在 Prefab Mode 查看/编辑；运行期由 Bind() 收尾时隐藏。
+            m_Canvas.gameObject.SetActive(true);
+            m_ConfirmPanel.SetActive(false);
+        }
+
+        /// <summary>运行期绑定事件（预制体不序列化代码监听器）。</summary>
+        public void Bind()
+        {
+            if (m_Canvas == null) BuildUi();
+            if (m_CloseButton != null) m_CloseButton.onClick.AddListener(Hide);
+            if (m_PrevButton != null) m_PrevButton.onClick.AddListener(Prev);
+            if (m_NextButton != null) m_NextButton.onClick.AddListener(Next);
+            if (m_SaveButton != null) m_SaveButton.onClick.AddListener(SaveToGallery);
+            if (m_DeleteButton != null) m_DeleteButton.onClick.AddListener(RequestDelete);
+            if (m_CancelButton != null) m_CancelButton.onClick.AddListener(() => m_ConfirmPanel.SetActive(false));
+            if (m_ConfirmButton != null) m_ConfirmButton.onClick.AddListener(ConfirmDelete);
+
+            if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
         }
 
         void BuildConfirmPanel(RectTransform root)
@@ -145,15 +165,13 @@ namespace EarthOL.Profile
             ((RectTransform)label.transform).offsetMin = Vector2.zero;
             ((RectTransform)label.transform).offsetMax = Vector2.zero;
 
-            var cancel = MakeButton(box.transform, "CancelButton", "取消", 28, Purple);
-            Place(cancel.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
+            m_CancelButton = MakeButton(box.transform, "CancelButton", "取消", 28, Purple);
+            Place(m_CancelButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(20f, 20f), new Vector2(330f, 100f));
-            cancel.onClick.AddListener(() => m_ConfirmPanel.SetActive(false));
 
-            var confirm = MakeButton(box.transform, "ConfirmButton", "确认删除", 28, Rose);
-            Place(confirm.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
+            m_ConfirmButton = MakeButton(box.transform, "ConfirmButton", "确认删除", 28, Rose);
+            Place(m_ConfirmButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-20f, 20f), new Vector2(330f, 100f));
-            confirm.onClick.AddListener(ConfirmDelete);
 
             m_ConfirmPanel.SetActive(false);
         }

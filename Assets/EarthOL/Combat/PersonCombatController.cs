@@ -42,6 +42,64 @@ namespace EarthOL.Combat
         const float SwipeThreshold = 40f;
         const float HoldInterval = .35f;
         readonly Dictionary<int, HealthBarAnim> m_HealthAnims = new Dictionary<int, HealthBarAnim>();
+        // ---- 战斗 HUD 可调参数（Inspector 中修改，Play 立即生效）----
+        [Header("战斗 HUD · 血条")]
+        [SerializeField] Texture2D hpLabelArtwork;
+        [SerializeField] Texture2D hpFrameArtwork;
+        [SerializeField] Texture2D hpFillArtwork;
+        [SerializeField] Color healthTextColor = Color.white;
+        [SerializeField] Color healthFillFallbackColor = new Color(.906f, .216f, .369f, 1f);
+        [SerializeField] Color healthFlashColor = new Color(1f, .88f, .05f, 1f);
+        [SerializeField, Range(100f, 600f)] float healthBarMinWidth = 140f;
+        [SerializeField, Range(0.2f, 0.7f)] float healthBarMaxWidthRatio = .40f;
+
+        [Header("战斗 HUD · 人物框与命中反馈")]
+        [SerializeField] Color personBoxColor = new Color(.35f, .78f, .72f, .9f);
+        [SerializeField, Range(1f, 8f)] float personBoxThickness = 3f;
+        [SerializeField] Color feedbackNormalColor = Color.white;
+        [SerializeField] Color feedbackCriticalColor = new Color(1f, .45f, .18f);
+
+        [Header("战斗 HUD · 结算弹窗")]
+        [SerializeField] Texture2D resultArtwork;
+        [SerializeField] Texture2D youWinArtwork;
+        [SerializeField] Color resultModalOverlayColor = new Color(0f, 0f, 0f, .82f);
+        [SerializeField] Color resultTextColor = new Color(.984f, .961f, .910f, 1f);
+        [SerializeField] Color resultButtonColor = new Color(.906f, .216f, .369f, 1f);
+        [SerializeField] Color resultPhotoBgColor = new Color(.07f, .08f, .10f, 1f);
+        [SerializeField] string resultButtonText = "重新选择";
+
+        void EnsureArtwork()
+        {
+            if (hpLabelArtwork == null) hpLabelArtwork = Resources.Load<Texture2D>("UI/hp-label");
+            if (hpFrameArtwork == null) hpFrameArtwork = Resources.Load<Texture2D>("UI/hp-frame");
+            if (hpFillArtwork == null) hpFillArtwork = Resources.Load<Texture2D>("UI/hp-fill");
+            if (resultArtwork == null) resultArtwork = Resources.Load<Texture2D>("UI/07-result");
+            if (youWinArtwork == null) youWinArtwork = Resources.Load<Texture2D>("UI/youwin");
+        }
+
+        void ApplyConfig(CombatHudConfig config)
+        {
+            if (config == null) return;
+            hpLabelArtwork = config.hpLabelArtwork;
+            hpFrameArtwork = config.hpFrameArtwork;
+            hpFillArtwork = config.hpFillArtwork;
+            healthTextColor = config.healthTextColor;
+            healthFillFallbackColor = config.healthFillFallbackColor;
+            healthFlashColor = config.healthFlashColor;
+            healthBarMinWidth = config.healthBarMinWidth;
+            healthBarMaxWidthRatio = config.healthBarMaxWidthRatio;
+            personBoxColor = config.personBoxColor;
+            personBoxThickness = config.personBoxThickness;
+            feedbackNormalColor = config.feedbackNormalColor;
+            feedbackCriticalColor = config.feedbackCriticalColor;
+            resultArtwork = config.resultArtwork;
+            youWinArtwork = config.youWinArtwork;
+            resultModalOverlayColor = config.resultModalOverlayColor;
+            resultTextColor = config.resultTextColor;
+            resultButtonColor = config.resultButtonColor;
+            resultPhotoBgColor = config.resultPhotoBgColor;
+            resultButtonText = config.resultButtonText;
+        }
 
         public bool Active => m_Active;
         public bool BlocksInput => m_Active && m_Result != null;
@@ -63,6 +121,8 @@ namespace EarthOL.Combat
         public void Configure(Camera camera, PersonTrackingManager tracking,
             PersonDeformationSurface surface, Person3DThrowController thrower, SwipeDeformController swipeDeform)
         {
+            ApplyConfig(Resources.Load<CombatHudConfig>("Config/CombatHud"));
+            EnsureArtwork();
             m_Camera = camera; m_Tracking = tracking; m_Surface = surface; m_Thrower = thrower; m_SwipeDeform = swipeDeform;
             m_Snapshots = GetComponent<CombatSnapshotCapture>();
             if (m_Snapshots == null) m_Snapshots = gameObject.AddComponent<CombatSnapshotCapture>();
@@ -207,7 +267,7 @@ namespace EarthOL.Combat
             NotifyHealthDamaged(round);
             if (outcome.Critical) PlayCriticalHaptic();
             m_FeedbackPoint = hit.viewportPoint;
-            m_FeedbackColor = outcome.Critical ? new Color(1f, .45f, .18f) : Color.white;
+            m_FeedbackColor = outcome.Critical ? feedbackCriticalColor : feedbackNormalColor;
             m_Feedback = (outcome.Critical ? "暴击 " : "") + "−" + outcome.AppliedDamage.ToString("0.#") +
                 "   COMBO " + outcome.ComboCount + "  ×" + outcome.ComboMultiplier.ToString("0.00") +
                 (outcome.Milestone ? " !" : "");
@@ -223,6 +283,7 @@ namespace EarthOL.Combat
 
         static void PlayCriticalHaptic()
         {
+            if (!VibrationFeedback.Enabled) return;
 #if UNITY_ANDROID && !UNITY_EDITOR
             try
             {
@@ -462,7 +523,8 @@ namespace EarthOL.Combat
         public void DrawOverlay(bool presenting)
         {
             var text = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(Mathf.Clamp(Screen.width * .022f, 17f, 28f)),
-                alignment = TextAnchor.MiddleCenter, normal = { textColor = Color.white } };
+                alignment = TextAnchor.MiddleCenter, font = Resources.Load<Font>("Fonts/JT171"),
+                normal = { textColor = Color.white } };
             if (!presenting)
             {
                 if (IsSelecting) DrawSelection(text);
@@ -499,25 +561,34 @@ namespace EarthOL.Combat
             if (person == null || person.trackingConfidence < .2f) return;
             var anim = GetHealthAnim(round.PersonId);
             Vector3 top = m_Camera.ViewportToScreenPoint(new Vector3(person.screenRect.center.x, person.screenRect.yMax, 0));
-            float width = Mathf.Clamp(person.screenRect.width * Screen.width, 140f, Screen.width * .40f);
-            float baseX = Mathf.Clamp(top.x - width * .5f, 4f, Screen.width - width - 4f);
+            float width = Mathf.Clamp(person.screenRect.width * Screen.width, healthBarMinWidth, Screen.width * healthBarMaxWidthRatio);
+            float labelWidth = Mathf.Clamp(width * .17f, 38f, 64f);
+            float baseX = Mathf.Clamp(top.x - (width + labelWidth + 8f) * .5f, 4f, Screen.width - width - labelWidth - 12f);
             float baseY = Mathf.Max(Screen.height * .115f, Screen.height - top.y - 42f);
-            var rect = new Rect(baseX + anim.shakeOffset.x, baseY + anim.shakeOffset.y, width, 22f);
+            var labelRect = new Rect(baseX + anim.shakeOffset.x, baseY - 1f + anim.shakeOffset.y, labelWidth, 24f);
+            var rect = new Rect(labelRect.xMax + 8f, baseY + anim.shakeOffset.y, width, 22f);
             Color old = GUI.color;
-            GUI.color = new Color(1f, 1f, 1f, .95f); GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            var bg = new Rect(rect.x + 2f, rect.y + 2f, rect.width - 4f, rect.height - 4f);
-            GUI.color = new Color(.06f, .06f, .07f, .85f); GUI.DrawTexture(bg, Texture2D.whiteTexture);
-            GUI.color = new Color(.88f, .12f, .10f, 1f);
-            GUI.DrawTexture(new Rect(bg.x, bg.y, bg.width * Mathf.Clamp01(anim.displayedFill), bg.height), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            if (hpLabelArtwork != null) GUI.DrawTexture(labelRect, hpLabelArtwork, ScaleMode.ScaleToFit, true);
+            if (hpFrameArtwork != null) GUI.DrawTexture(rect, hpFrameArtwork, ScaleMode.StretchToFill, true);
+            var bg = new Rect(rect.x + 5f, rect.y + 5f, (rect.width - 10f) * Mathf.Clamp01(anim.displayedFill), rect.height - 10f);
+            if (hpFillArtwork != null) GUI.DrawTexture(bg, hpFillArtwork, ScaleMode.StretchToFill, true);
+            else
+            {
+                GUI.color = healthFillFallbackColor;
+                GUI.DrawTexture(bg, Texture2D.whiteTexture);
+            }
             if (anim.flashVisible)
             {
                 float alpha = Mathf.FloorToInt((Time.unscaledTime - anim.flashStart) * 20f) % 2 == 0 ? .95f : .15f;
-                GUI.color = new Color(1f, .88f, .05f, alpha);
+                GUI.color = new Color(healthFlashColor.r, healthFlashColor.g, healthFlashColor.b, healthFlashColor.a * alpha);
                 GUI.DrawTexture(new Rect(bg.x + bg.width * anim.flashTo, bg.y, bg.width * (anim.flashFrom - anim.flashTo), bg.height), Texture2D.whiteTexture);
             }
             GUI.color = old;
-            GUI.Label(new Rect(baseX, baseY - 30f, width, 30f),
+            text.normal.textColor = healthTextColor;
+            GUI.Label(new Rect(labelRect.x, labelRect.yMax + 2f, width + labelWidth + 8f, 26f),
                 "人物 " + round.PersonId + "  " + round.CurrentHealth.ToString("0") + "/" + round.MaxHealth.ToString("0"), text);
+            text.normal.textColor = Color.white;
         }
 
         void DrawSelection(GUIStyle text)
@@ -532,7 +603,7 @@ namespace EarthOL.Combat
             Vector3 vmax = m_Camera.ViewportToScreenPoint(new Vector3(person.screenRect.xMax, person.screenRect.yMax, 0));
             Rect box = Rect.MinMaxRect(Mathf.Min(vmin.x, vmax.x), Screen.height - Mathf.Max(vmin.y, vmax.y),
                 Mathf.Max(vmin.x, vmax.x), Screen.height - Mathf.Min(vmin.y, vmax.y));
-            DrawBoxOutline(box, 3f, new Color(.35f, .78f, .72f, .9f));
+            DrawBoxOutline(box, personBoxThickness, personBoxColor);
         }
 
         HealthBarAnim GetHealthAnim(int id)
@@ -612,7 +683,15 @@ namespace EarthOL.Combat
         {
             if (m_Result == null) return;
             Color old = GUI.color;
-            GUI.color = new Color(0f, 0f, 0f, .82f); GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture); GUI.color = old;
+            if (resultArtwork != null) GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), resultArtwork, ScaleMode.ScaleAndCrop, true);
+            else
+            {
+                GUI.color = resultModalOverlayColor;
+                GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+                GUI.color = old;
+            }
+            text.normal.textColor = resultTextColor;
+            text.font = Resources.Load<Font>("Fonts/JT171");
             float width = Mathf.Min(Screen.width * .86f, 780f);
             float x = (Screen.width - width) * .5f;
             var button = new GUIStyle(GUI.skin.button) { fontSize = text.fontSize };
@@ -620,8 +699,10 @@ namespace EarthOL.Combat
             float by = Screen.height-Mathf.Max(Screen.safeArea.yMin,16f)-ButtonHeight-16f;
             DrawResultContent(new Rect(x,Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f),width,
                 by-Mathf.Max(16f,Screen.height-Screen.safeArea.yMax+16f)-16f),text);
-            if (GUI.Button(new Rect(x, by, width, ButtonHeight), "重新选择", button))
+            GUI.backgroundColor = resultButtonColor;
+            if (GUI.Button(new Rect(x, by, width, ButtonHeight), resultButtonText, button))
             { DismissResult(); m_UiFrame = Time.frameCount; ContinueOtherPersons?.Invoke(); }
+            GUI.backgroundColor = Color.white;
         }
 
         void DismissResult()
@@ -652,10 +733,15 @@ namespace EarthOL.Combat
             float summaryHeight = Mathf.Max(text.lineHeight*2,text.CalcHeight(new GUIContent(summary),width));
             m_ResultScroll = GUI.BeginScrollView(area,m_ResultScroll,
                 new Rect(0,0,width,heading+photoHeight+caption+statsHeight+summaryHeight+20));
-            GUI.Label(new Rect(0,0,width,heading),"人物 "+m_Result.PersonId+" · 战斗结算",text);
+            if (youWinArtwork != null)
+            {
+                float winWidth = Mathf.Min(width * .8f, 520f);
+                GUI.DrawTexture(new Rect((width - winWidth) * .5f, 0f, winWidth, heading), youWinArtwork, ScaleMode.ScaleToFit, true);
+            }
+            else GUI.Label(new Rect(0,0,width,heading),"人物 "+m_Result.PersonId+" · 战斗结算",text);
             var photoRect = new Rect(0,heading,width,photoHeight);
             Color old = GUI.color;
-            GUI.color = new Color(.07f,.08f,.10f,1); GUI.DrawTexture(photoRect,Texture2D.whiteTexture); GUI.color = old;
+            GUI.color = resultPhotoBgColor; GUI.DrawTexture(photoRect,Texture2D.whiteTexture); GUI.color = old;
             if (snapshot?.Image != null) GUI.DrawTexture(photoRect,snapshot.Image,ScaleMode.ScaleToFit,false);
             else GUI.Label(photoRect,snapshot?.State == CombatSnapshotState.Failed ? "本回合截图失败" : "本回合暂无截图",text);
             string status = snapshot?.Image == null ? "人物贴图截图" :

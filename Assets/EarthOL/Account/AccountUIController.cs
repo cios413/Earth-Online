@@ -7,8 +7,10 @@ using UnityEngine.UI;
 namespace EarthOL.Account
 {
     /// <summary>
-    /// 账户系统门面：运行时构建登录 / 注册界面，编排“初始化 → 自动恢复或登录 → 读取云端存档 → 进入游戏”
-    /// 的完整流程，并在入口页提供退出登录。
+    /// 账户系统门面：编排“初始化 → 自动恢复或登录 → 读取云端存档 → 进入游戏”的完整流程，
+    /// 首页提供「点击任意处开始游戏」提示，并在入口页提供退出登录。
+    /// UI 结构现在由可编辑预制体（Assets/Resources/UIPrefabs/AccountUI.prefab）承载，
+    /// 本控制器通过序列化字段引用预制体中的控件；仅保留运行期流程与事件绑定。
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class AccountUIController : MonoBehaviour
@@ -19,17 +21,21 @@ namespace EarthOL.Account
         Func<bool> m_IsSessionActive;
         Action m_ReturnToSelection;
 
-        Canvas m_Canvas;
-        LoginUI m_Login;
-        RegisterUI m_Register;
-        GameObject m_Loading;
-        Text m_LoadingText;
-        GameObject m_ErrorView;
-        Text m_ErrorText;
+        [SerializeField] Canvas m_Canvas;
+        [SerializeField] LoginUI m_Login;
+        [SerializeField] RegisterUI m_Register;
+        [SerializeField] GameObject m_Loading;
+        [SerializeField] Text m_LoadingText;
+        [SerializeField] GameObject m_ErrorView;
+        [SerializeField] Text m_ErrorText;
+        [SerializeField] Button m_StartButton;
+        [SerializeField] Button m_RetryButton;
+        [SerializeField] Button m_ErrorLogoutButton;
 
         readonly TaskCompletionSource<bool> m_Ready = new TaskCompletionSource<bool>();
         bool m_ReadySet;
         bool m_Busy;
+        Action m_StartAction;
 
         public static AccountUIController Instance { get; private set; }
 
@@ -40,19 +46,28 @@ namespace EarthOL.Account
         public static bool BlocksGameUi =>
             Instance != null && Instance.m_Canvas != null && Instance.m_Canvas.gameObject.activeSelf;
 
-        /// <summary>
-        /// 创建账户系统各管理器与 UI，返回控制器。由启动引导在场景首帧调用。
-        /// </summary>
+        /// <summary>创建账户系统各管理器与 UI，返回控制器。由启动引导在场景首帧调用。</summary>
         public static AccountUIController Create(Func<bool> isSessionActive, Action returnToSelection)
         {
             var auth = new GameObject("Authentication").AddComponent<AuthenticationManager>();
             var save = new GameObject("CloudSave").AddComponent<CloudSaveManager>();
             var data = new GameObject("PlayerData").AddComponent<PlayerDataService>();
 
-            var uiGo = new GameObject("AccountUI");
-            var ui = uiGo.AddComponent<AccountUIController>();
+            AccountUIController ui;
+            var prefab = Resources.Load<GameObject>("UIPrefabs/AccountUI");
+            if (prefab != null)
+            {
+                ui = Instantiate(prefab).GetComponent<AccountUIController>();
+            }
+            else
+            {
+                // 尚未生成预制体时的兜底路径（首次打开工程可继续运行）。
+                ui = new GameObject("AccountUI").AddComponent<AccountUIController>();
+            }
+
+            if (ui.m_Canvas == null) ui.BuildUi();
             ui.Configure(auth, save, data, isSessionActive, returnToSelection);
-            ui.BuildUi();
+            ui.Bind();
             ui.Boot();
             return ui;
         }
@@ -80,29 +95,52 @@ namespace EarthOL.Account
             m_ReturnToSelection = returnToSelection;
         }
 
-        void BuildUi()
+        /// <summary>构建视觉结构并回填序列化引用。编辑器生成预制体时调用。</summary>
+        public void BuildUi()
         {
-            EnsureEventSystem();
-
             m_Canvas = AccountUIBuilder.CreateCanvas("AccountCanvas", 200);
             m_Canvas.transform.SetParent(transform, false);
 
             var loginGo = AccountUIBuilder.CreateStretchedRoot(m_Canvas.transform, "LoginView").gameObject;
             m_Login = loginGo.AddComponent<LoginUI>();
             m_Login.Build(loginGo.transform);
-            m_Login.Submit += OnLoginSubmit;
-            m_Login.GoToRegister += ShowRegister;
 
             var registerGo = AccountUIBuilder.CreateStretchedRoot(m_Canvas.transform, "RegisterView").gameObject;
             m_Register = registerGo.AddComponent<RegisterUI>();
             m_Register.Build(registerGo.transform);
-            m_Register.Submit += OnRegisterSubmit;
-            m_Register.GoToLogin += ShowLogin;
 
             m_Loading = BuildMessageView("LoadingView", out m_LoadingText);
             m_ErrorView = BuildErrorView();
 
-            m_Canvas.gameObject.SetActive(false);
+            // 预制体里默认显示登录页，便于在 Prefab Mode 直接查看/编辑；运行期由 Boot() 切换到正确页面。
+            m_Canvas.gameObject.SetActive(true);
+            m_Login.gameObject.SetActive(true);
+            m_Register.gameObject.SetActive(false);
+            m_Loading.SetActive(false);
+            m_ErrorView.SetActive(false);
+        }
+
+        /// <summary>运行期绑定事件与输入系统（预制体不序列化代码监听器）。</summary>
+        public void Bind()
+        {
+            EnsureEventSystem();
+
+            if (m_Login != null)
+            {
+                m_Login.Bind();
+                m_Login.Submit += OnLoginSubmit;
+                m_Login.GoToRegister += ShowRegister;
+            }
+            if (m_Register != null)
+            {
+                m_Register.Bind();
+                m_Register.Submit += OnRegisterSubmit;
+                m_Register.GoToLogin += ShowLogin;
+            }
+            if (m_StartButton != null) m_StartButton.onClick.AddListener(OnStartClicked);
+            if (m_RetryButton != null)
+                m_RetryButton.onClick.AddListener(() => { if (!m_Busy) _ = EnterGameAfterAuthAsync(); });
+            if (m_ErrorLogoutButton != null) m_ErrorLogoutButton.onClick.AddListener(Logout);
         }
 
         static void EnsureEventSystem()
@@ -128,9 +166,19 @@ namespace EarthOL.Account
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
 
+            AccountUIBuilder.CreateArtworkBackground(go.transform, "StartupArtwork", "01-start");
             var image = go.AddComponent<Image>();
-            image.color = new Color(0f, 0f, 0f, 0.66f);
+            image.color = new Color(0f, 0f, 0f, 0f);
             image.raycastTarget = true;
+            m_StartButton = go.AddComponent<Button>();
+            m_StartButton.targetGraphic = image;
+            m_StartButton.transition = Selectable.Transition.None;
+
+            var shade = AccountUIBuilder.CreateBackground(go.transform, "StartupShade", new Color(0.02f, 0.01f, 0.03f, 0.28f));
+            shade.raycastTarget = false;
+
+            // 首页左上角大图自转装饰（res24，与 _ref 首页位置/转动一致）
+            AccountUIBuilder.CreateSpinningDecor(go.transform, "HomeEarth", "res24", 1512f);
 
             messageText = AccountUIBuilder.CreateText(go.transform, "Message", string.Empty, 32, Color.white, TextAnchor.MiddleCenter);
             var textRect = (RectTransform)messageText.transform;
@@ -158,17 +206,11 @@ namespace EarthOL.Account
             m_ErrorText = AccountUIBuilder.CreateText(go.transform, "ErrorText", string.Empty, 30, AccountUIBuilder.Error, TextAnchor.UpperLeft);
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_ErrorText.transform, -300f, 820f, 260f);
 
-            var retry = AccountUIBuilder.CreateButton(go.transform, "RetryButton", "重试读取存档", 32);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)retry.transform, -620f, 640f, 104f);
-            retry.onClick.AddListener(() =>
-            {
-                if (m_Busy) return;
-                _ = EnterGameAfterAuthAsync();
-            });
+            m_RetryButton = AccountUIBuilder.CreateButton(go.transform, "RetryButton", "重试读取存档", 32);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_RetryButton.transform, -620f, 640f, 104f);
 
-            var logout = AccountUIBuilder.CreateLinkButton(go.transform, "ErrorLogoutButton", "退出登录", 26);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)logout.transform, -760f, 640f, 60f);
-            logout.onClick.AddListener(Logout);
+            m_ErrorLogoutButton = AccountUIBuilder.CreateLinkButton(go.transform, "ErrorLogoutButton", "退出登录", 26);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_ErrorLogoutButton.transform, -760f, 640f, 60f);
 
             return go;
         }
@@ -184,27 +226,19 @@ namespace EarthOL.Account
                 ShowLoading("正在检查登录状态…");
                 var auto = await m_Auth.TryAutoLoginAsync();
 
-                if (auto.Status == AutoLoginStatus.SignedIn)
-                {
-                    await EnterGameAfterAuthAsync();
-                }
-                else if (auto.Status == AutoLoginStatus.NoSession)
-                {
-                    // 无缓存账号：默认显示注册页（可切到登录页）。
-                    ShowRegister();
-                }
-                else
-                {
-                    // 恢复失败：回到登录页，让玩家用用户名密码重新登录。
-                    ShowLogin();
-                    m_Login.ShowError(auto.Error);
-                }
+                // 停留在首页：显示「点击任意处开始游戏」，点击后再进入
+                ShowStartPrompt();
+                m_StartAction = () => ProceedAfterStart(auto);
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                ShowLogin();
-                m_Login.ShowError(AuthenticationManager.ToInitializationError(exception));
+                ShowStartPrompt();
+                m_StartAction = () =>
+                {
+                    ShowLogin();
+                    m_Login.ShowError(AuthenticationManager.ToInitializationError(exception));
+                };
             }
         }
 
@@ -405,6 +439,44 @@ namespace EarthOL.Account
             m_LoadingText.text = message;
         }
 
+        /// <summary>显示「点击任意处开始游戏」的首页提示。</summary>
+        void ShowStartPrompt()
+        {
+            m_Canvas.gameObject.SetActive(true);
+            m_Login.gameObject.SetActive(false);
+            m_Register.gameObject.SetActive(false);
+            m_ErrorView.SetActive(false);
+            m_Loading.SetActive(true);
+            m_LoadingText.text = "点击任意处开始游戏";
+        }
+
+        void OnStartClicked()
+        {
+            if (m_StartAction == null || m_Busy) return;
+            var action = m_StartAction;
+            m_StartAction = null;
+            action();
+        }
+
+        async void ProceedAfterStart(AutoLoginResult auto)
+        {
+            if (auto.Status == AutoLoginStatus.SignedIn)
+            {
+                await EnterGameAfterAuthAsync();
+            }
+            else if (auto.Status == AutoLoginStatus.NoSession)
+            {
+                // 无缓存账号：默认显示注册页（可切到登录页）。
+                ShowRegister();
+            }
+            else
+            {
+                // 恢复失败：回到登录页，让玩家用用户名密码重新登录。
+                ShowLogin();
+                m_Login.ShowError(auto.Error);
+            }
+        }
+
         void ShowLoadError(string message)
         {
             m_Busy = false;
@@ -470,9 +542,10 @@ namespace EarthOL.Account
             {
                 alignment = TextAnchor.MiddleLeft,
                 fontSize = Mathf.Max(14, Mathf.RoundToInt(24f * scale)),
+                font = AccountUIBuilder.DefaultFont,
                 normal = { textColor = new Color(0.75f, 0.82f, 0.89f) }
             };
-            var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.Max(14, Mathf.RoundToInt(24f * scale)) };
+            var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.Max(14, Mathf.RoundToInt(24f * scale)), font = AccountUIBuilder.DefaultFont };
 
             string account = m_Data != null && m_Data.HasData ? m_Data.DisplayName : m_Auth.LastUsername;
             if (string.IsNullOrEmpty(account)) account = "玩家";

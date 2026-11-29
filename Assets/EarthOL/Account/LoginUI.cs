@@ -10,40 +10,43 @@ namespace EarthOL.Account
         public event Action<string, string> Submit;
         public event Action GoToRegister;
 
-        InputField m_Username;
-        InputField m_Password;
-        Text m_Error;
-        Button m_LoginButton;
-        Button m_RegisterButton;
+        [SerializeField] InputField m_Username;
+        [SerializeField] InputField m_Password;
+        [SerializeField] Text m_Error;
+        [SerializeField] Button m_LoginButton;
+        [SerializeField] Button m_RegisterButton;
+        [SerializeField] Button m_PasswordEye;
 
+        /// <summary>构建视觉结构并回填序列化引用。编辑器生成预制体时调用；运行期仅在预制体缺失时兜底调用。</summary>
         public void Build(Transform parent)
         {
-            AccountUIBuilder.CreateBackground(parent, "Background", AccountUIBuilder.Background);
+            AccountUIBuilder.CreateArtworkBackground(parent, "Background", "03-login");
 
-            var title = AccountUIBuilder.CreateText(parent, "Title", "Earth Online", 58, AccountUIBuilder.White, TextAnchor.MiddleCenter);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)title.transform, -160f, 900f, 80f);
+            m_Username = AccountUIBuilder.CreateArtworkInputField(parent, "Username", "login-pass", InputField.ContentType.Standard);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Username.transform.parent, -1050f, 860f, 214f);
 
-            var subtitle = AccountUIBuilder.CreateText(parent, "Subtitle", "登录", 34, AccountUIBuilder.Hint, TextAnchor.MiddleCenter);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)subtitle.transform, -250f, 900f, 54f);
-
-            m_Username = AccountUIBuilder.CreateInputField(parent, "Username", "用户名", InputField.ContentType.Standard);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Username.transform, -360f, 660f, 92f);
-
-            m_Password = AccountUIBuilder.CreateInputField(parent, "Password", "密码", InputField.ContentType.Password);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Password.transform, -490f, 660f, 92f);
-            AccountUIBuilder.CreateEyeToggle(m_Password);
+            m_Password = AccountUIBuilder.CreateArtworkInputField(parent, "Password", "login-nick", InputField.ContentType.Password);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Password.transform.parent, -1284f, 860f, 214f);
+            m_PasswordEye = AccountUIBuilder.CreateEyeToggle(m_Password);
 
             m_Error = AccountUIBuilder.CreateText(parent, "Error", string.Empty, 25, AccountUIBuilder.Error, TextAnchor.UpperLeft);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Error.transform, -620f, 660f, 150f);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_Error.transform, -1515f, 820f, 110f);
 
-            m_LoginButton = AccountUIBuilder.CreateButton(parent, "LoginButton", "登  录", 36);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_LoginButton.transform, -800f, 660f, 110f);
+            m_LoginButton = AccountUIBuilder.CreateArtworkButton(parent, "LoginButton", "login-confirm");
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_LoginButton.transform, -1640f, 600f, 142f);
 
             m_RegisterButton = AccountUIBuilder.CreateLinkButton(parent, "RegisterLink", "还没有账号？立即注册", 26);
-            AccountUIBuilder.PlaceTopCenter((RectTransform)m_RegisterButton.transform, -940f, 660f, 60f);
+            AccountUIBuilder.PlaceTopCenter((RectTransform)m_RegisterButton.transform, -2015f, 700f, 78f);
+        }
 
-            m_LoginButton.onClick.AddListener(OnLoginClicked);
-            m_RegisterButton.onClick.AddListener(() => GoToRegister?.Invoke());
+        /// <summary>运行期绑定事件（预制体不序列化代码监听器）。</summary>
+        public void Bind()
+        {
+            if (m_LoginButton != null) m_LoginButton.onClick.AddListener(OnLoginClicked);
+            if (m_RegisterButton != null) m_RegisterButton.onClick.AddListener(() => GoToRegister?.Invoke());
+            AccountUIBuilder.WireEyeToggle(m_PasswordEye, m_Password);
+            AccountUIBuilder.WireInputFillEffect(m_Username);
+            AccountUIBuilder.WireInputFillEffect(m_Password);
         }
 
         void OnLoginClicked()

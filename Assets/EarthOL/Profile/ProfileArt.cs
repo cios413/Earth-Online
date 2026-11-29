@@ -12,6 +12,24 @@ namespace EarthOL.Profile
             return Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(.5f, .5f));
         }
 
+        /// <summary>优先加载已导入为 Sprite 的资源，找不到时回退到 Texture2D。</summary>
+        public static Sprite LoadSprite(string resourcesPath)
+        {
+            var sprite = Resources.Load<Sprite>(resourcesPath);
+            if (sprite != null) return sprite;
+            return ToSprite(Resources.Load<Texture2D>(resourcesPath));
+        }
+
+        /// <summary>优先加载 Sprite 资源；缺失时用 generator 运行时生成（供未执行预制体生成时兜底）。</summary>
+        public static Sprite LoadSprite(string resourcesPath, System.Func<Texture2D> generator)
+        {
+            var sprite = Resources.Load<Sprite>(resourcesPath);
+            if (sprite != null) return sprite;
+            var texture = Resources.Load<Texture2D>(resourcesPath);
+            if (texture == null && generator != null) texture = generator();
+            return ToSprite(texture);
+        }
+
         public static Texture2D Circle(int size, Color fill, Color ring, float ringWidth)
         {
             var texture = NewTexture(size, size);
@@ -28,7 +46,7 @@ namespace EarthOL.Profile
                 SetPx(pixels, size, size, x, y, WithAlpha(color, color.a * Mathf.Clamp01(radius - d)));
             }
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, false);
             return texture;
         }
 
@@ -41,7 +59,7 @@ namespace EarthOL.Profile
                 if (InsideRounded(x + .5f, y + .5f, width, height, radius))
                     SetPx(pixels, width, height, x, y, color);
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, false);
             return texture;
         }
 
@@ -54,7 +72,7 @@ namespace EarthOL.Profile
                 if (InsideRoundedTop(x + .5f, y + .5f, width, height, radius))
                     SetPx(pixels, width, height, x, y, color);
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, false);
             return texture;
         }
 
@@ -79,7 +97,7 @@ namespace EarthOL.Profile
                 if (draw) SetPx(pixels, size, size, x, y, foreground);
             }
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, false);
             return texture;
         }
 
@@ -99,7 +117,7 @@ namespace EarthOL.Profile
                 if (body || bump || lens) SetPx(pixels, size, size, x, y, foreground);
             }
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, false);
             return texture;
         }
 
@@ -117,7 +135,7 @@ namespace EarthOL.Profile
                 if (left || right || spine) SetPx(pixels, size, size, x, y, color);
             }
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, false);
             return texture;
         }
 
@@ -136,7 +154,7 @@ namespace EarthOL.Profile
                 if (ring || line) SetPx(pixels, size, size, x, y, color);
             }
             texture.SetPixels32(pixels);
-            texture.Apply(false, true);
+            texture.Apply(false, false);
             return texture;
         }
 

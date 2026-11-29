@@ -16,6 +16,10 @@ namespace EarthOL.Account
             {
                 if (s_Font == null)
                 {
+                    s_Font = Resources.Load<Font>("Fonts/JT171");
+                }
+                if (s_Font == null)
+                {
                     s_Font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                     if (s_Font == null) s_Font = Resources.GetBuiltinResource<Font>("Arial.ttf");
                 }
@@ -23,15 +27,15 @@ namespace EarthOL.Account
             }
         }
 
-        public static readonly Color Background = new Color(0.07f, 0.09f, 0.13f, 1f);
-        public static readonly Color Panel = new Color(0.12f, 0.15f, 0.20f, 0.98f);
-        public static readonly Color Field = new Color(0.05f, 0.07f, 0.10f, 1f);
-        public static readonly Color Accent = new Color(0.20f, 0.78f, 0.72f, 1f);
-        public static readonly Color AccentDark = new Color(0.14f, 0.58f, 0.54f, 1f);
-        public static readonly Color AccentDisabled = new Color(0.35f, 0.38f, 0.42f, 1f);
+        public static readonly Color Background = new Color(0.078f, 0.063f, 0.106f, 1f);
+        public static readonly Color Panel = new Color(0.12f, 0.09f, 0.16f, 0.98f);
+        public static readonly Color Field = new Color(0.05f, 0.04f, 0.08f, 1f);
+        public static readonly Color Accent = new Color(0.906f, 0.216f, 0.369f, 1f);
+        public static readonly Color AccentDark = new Color(0.76f, 0.14f, 0.29f, 1f);
+        public static readonly Color AccentDisabled = new Color(0.35f, 0.31f, 0.39f, 1f);
         public static readonly Color White = Color.white;
         public static readonly Color Error = new Color(1f, 0.42f, 0.36f, 1f);
-        public static readonly Color Hint = new Color(0.75f, 0.82f, 0.89f, 1f);
+        public static readonly Color Hint = new Color(0.984f, 0.961f, 0.910f, 1f);
         public static readonly Color Placeholder = new Color(0.55f, 0.60f, 0.66f, 1f);
         public const string OpenEye = "◉";
         public const string ClosedEye = "—";
@@ -45,11 +49,38 @@ namespace EarthOL.Account
 
             var scaler = go.AddComponent<CanvasScaler>();
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1080f, 1920f);
-            scaler.matchWidthOrHeight = 0.5f;
+            scaler.referenceResolution = new Vector2(1080f, 2340f);
+            scaler.matchWidthOrHeight = 0f;
 
             go.AddComponent<GraphicRaycaster>();
             return canvas;
+        }
+
+        /// <summary>
+        /// 优先加载已导入为 Sprite 的 UI 资源（编辑器里可直接序列化进预制体，便于手动编辑）；
+        /// 找不到 Sprite 时回退到 Texture2D 并在运行时创建 Sprite。
+        /// </summary>
+        public static Sprite LoadUISprite(string resourceName)
+        {
+            var sprite = Resources.Load<Sprite>("UI/" + resourceName);
+            if (sprite != null) return sprite;
+
+            var texture = Resources.Load<Texture2D>("UI/" + resourceName);
+            if (texture == null) return null;
+            return Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
+                new Vector2(0.5f, 0.5f), 100f);
+        }
+
+        /// <summary>确保场景中存在 EventSystem（uGUI 按钮/输入框需要它接收输入）。</summary>
+        public static void EnsureEventSystem()
+        {
+            if (UnityEngine.EventSystems.EventSystem.current != null) return;
+            var go = new GameObject("EventSystem", typeof(UnityEngine.EventSystems.EventSystem));
+#if ENABLE_INPUT_SYSTEM
+            go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+#else
+            go.AddComponent<UnityEngine.EventSystems.StandaloneInputModule>();
+#endif
         }
 
         public static Image CreateBackground(Transform parent, string name, Color color)
@@ -65,6 +96,75 @@ namespace EarthOL.Account
             image.color = color;
             image.raycastTarget = true;
             return image;
+        }
+
+        public static Image CreateArtworkBackground(Transform parent, string name, string resourceName)
+        {
+            var image = CreateBackground(parent, name, Color.white);
+            var sprite = LoadUISprite(resourceName);
+            if (sprite == null)
+            {
+                Debug.LogWarning("[AccountUI] Missing UI artwork: " + resourceName);
+                image.color = Background;
+                return image;
+            }
+            image.sprite = sprite;
+            image.preserveAspect = false;
+            return image;
+        }
+
+        public static InputField CreateArtworkInputField(Transform parent, string name, string artworkName,
+            InputField.ContentType contentType)
+        {
+            var sprite = LoadUISprite(artworkName);
+            var bgGo = new GameObject(name + "Artwork", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            bgGo.transform.SetParent(parent, false);
+            var bgImage = bgGo.GetComponent<Image>();
+            if (sprite != null)
+            {
+                bgImage.sprite = sprite;
+                bgImage.preserveAspect = true;
+            }
+            else bgImage.color = Field;
+            bgImage.raycastTarget = false;
+
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(InputField));
+            var rect = (RectTransform)go.transform;
+            rect.SetParent(bgGo.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = new Vector2(42f, 10f);
+            rect.offsetMax = new Vector2(-42f, -10f);
+            var image = go.GetComponent<Image>();
+            image.color = new Color(1f, 1f, 1f, 0.01f);
+
+            var input = go.GetComponent<InputField>();
+            input.contentType = contentType;
+            input.lineType = InputField.LineType.SingleLine;
+            input.characterLimit = 64;
+            var text = CreateFieldChildText(go.transform, "Text", new Color(0.14f, 0.12f, 0.17f, 1f));
+            text.fontSize = 32;
+            input.textComponent = text;
+            input.targetGraphic = image;
+            return input;
+        }
+
+        public static Button CreateArtworkButton(Transform parent, string name, string artworkName)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            go.transform.SetParent(parent, false);
+            var image = go.GetComponent<Image>();
+            var sprite = LoadUISprite(artworkName);
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.preserveAspect = true;
+            }
+            else image.color = Accent;
+            var button = go.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.transition = Selectable.Transition.None;
+            return button;
         }
 
         /// <summary>创建铺满父节点的 RectTransform 根节点。</summary>
@@ -218,20 +318,40 @@ namespace EarthOL.Account
             var label = labelGo.AddComponent<Text>();
             label.font = DefaultFont;
             label.fontSize = 30;
-            label.color = Hint;
+            label.color = new Color(0.4862745f, 1f, 0.3098039f, 1f); // 荧光绿 #7CFF4F
             label.alignment = TextAnchor.MiddleCenter;
             label.raycastTarget = false;
             label.text = ClosedEye;
 
-            bool visible = false;
-            button.onClick.AddListener(() =>
+            return button;
+        }
+
+        /// <summary>运行期绑定“眼睛”切换逻辑（预制体不序列化代码监听器，故在 Bind 阶段接线）。</summary>
+        public static void WireEyeToggle(Button toggle, InputField target)
+        {
+            if (toggle == null || target == null) return;
+            var label = toggle.GetComponentInChildren<Text>();
+            toggle.onClick.RemoveAllListeners();
+            toggle.onClick.AddListener(() =>
             {
-                visible = !visible;
-                target.contentType = visible ? InputField.ContentType.Standard : InputField.ContentType.Password;
-                label.text = visible ? OpenEye : ClosedEye;
+                bool visible = target.contentType == InputField.ContentType.Standard;
+                target.contentType = visible ? InputField.ContentType.Password : InputField.ContentType.Standard;
+                if (label != null) label.text = visible ? ClosedEye : OpenEye;
                 target.ForceLabelUpdate();
             });
-            return button;
+        }
+
+        /// <summary>运行期绑定“输入框有内容时填充奶油色底”效果（预制体不序列化该监听器）。</summary>
+        public static void WireInputFillEffect(InputField input)
+        {
+            if (input == null) return;
+            var image = input.targetGraphic as Image;
+            if (image == null) return;
+            var clear = new Color(1f, 1f, 1f, 0.01f);
+            var cream = new Color(0.984f, 0.961f, 0.910f, 1f);
+            input.onValueChanged.RemoveAllListeners();
+            input.onValueChanged.AddListener(value => image.color = string.IsNullOrEmpty(value) ? clear : cream);
+            image.color = string.IsNullOrEmpty(input.text) ? clear : cream;
         }
 
         static Text CreateFieldChildText(Transform parent, string name, Color color)
@@ -264,6 +384,35 @@ namespace EarthOL.Account
             rect.pivot = new Vector2(0.5f, 1f);
             rect.anchoredPosition = new Vector2(0f, y);
             rect.sizeDelta = new Vector2(width, height);
+        }
+
+        /// <summary>创建左上角大图自转装饰（首页星球），size 为边长（像素）。</summary>
+        public static void CreateSpinningDecor(Transform parent, string name, string resourceName, float size)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var rect = go.GetComponent<RectTransform>();
+            rect.SetParent(parent, false);
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(size, size);
+            rect.anchoredPosition = Vector2.zero;
+
+            var image = go.AddComponent<Image>();
+            var sprite = LoadUISprite(resourceName);
+            if (sprite != null)
+            {
+                image.sprite = sprite;
+                image.preserveAspect = true;
+                image.color = Color.white;
+            }
+            else
+            {
+                Debug.LogWarning("[AccountUI] Missing UI artwork: " + resourceName);
+                image.color = new Color(1f, 1f, 1f, 0.05f);
+            }
+            image.raycastTarget = false;
+            go.AddComponent<UISpin>();
         }
     }
 }

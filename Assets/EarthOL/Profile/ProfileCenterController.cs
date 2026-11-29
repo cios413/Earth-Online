@@ -7,6 +7,8 @@ namespace EarthOL.Profile
     /// <summary>
     /// 个人中心页面：头像 + 账号昵称 + 截图展示栏 + 战斗强度设置 + 退出登录。
     /// 复用现有账号系统读取昵称，复用战斗系统写入血量档位，不复刻任何用户身份逻辑。
+    /// UI 结构现在由可编辑预制体（Assets/Resources/UIPrefabs/ProfileCenter.prefab）承载，
+    /// 本控制器通过序列化字段引用控件；仅保留运行期数据刷新与事件绑定。
     /// </summary>
     public sealed class ProfileCenterController : MonoBehaviour
     {
@@ -19,22 +21,30 @@ namespace EarthOL.Profile
         static readonly Color Lime = new Color(0.714f, 1f, 0.235f, 1f); // #B6FF3C
         static readonly Color Cream = new Color(0.984f, 0.961f, 0.910f, 1f); // #FBF5E8
         static readonly Color DarkText = new Color(0.11f, 0.09f, 0.15f, 1f);
+        static readonly Color Quit = new Color(.34f, .16f, .25f, 1f);
 
-        Canvas m_Canvas;
-        float m_CanvasHeight = 1920f;
         EarthOL.Account.PlayerDataService m_Data;
         EarthOL.Account.AuthenticationManager m_Auth;
         EarthOL.Combat.PersonCombatController m_Combat;
         GameScreenshotStore m_Store;
         ScreenshotPreviewController m_Preview;
 
-        Text m_Nickname;
-        ScrollRect m_GalleryScroll;
-        RectTransform m_GalleryViewport;
-        RectTransform m_GalleryContent;
-        Text m_GalleryHint;
-        readonly List<Image> m_IntensityImages = new List<Image>();
-        readonly List<Text> m_IntensityLabels = new List<Text>();
+        [SerializeField] Canvas m_Canvas;
+        [SerializeField] Text m_Nickname;
+        [SerializeField] ScrollRect m_GalleryScroll;
+        [SerializeField] RectTransform m_GalleryViewport;
+        [SerializeField] RectTransform m_GalleryContent;
+        [SerializeField] Text m_GalleryHint;
+        [SerializeField] Button m_CloseButton;
+        [SerializeField] Button m_QuitButton;
+        [SerializeField] Button m_LogoutButton;
+        [SerializeField] List<Image> m_IntensityImages = new List<Image>();
+        [SerializeField] List<Text> m_IntensityLabels = new List<Text>();
+        [SerializeField] List<Button> m_IntensityButtons = new List<Button>();
+        [SerializeField] Button m_VibrationButton;
+        [SerializeField] Text m_VibrationLabel;
+
+        float m_CanvasHeight = 2340f;
         readonly List<ScreenshotEntry> m_ShownEntries = new List<ScreenshotEntry>();
         readonly List<Texture2D> m_ThumbTextures = new List<Texture2D>();
 
@@ -58,17 +68,22 @@ namespace EarthOL.Profile
             if (m_Preview != null) m_Preview.Changed += RebuildGallery;
         }
 
+        /// <summary>构建视觉结构并回填序列化引用。编辑器生成预制体时以固定设计分辨率（1080×2340）构建。</summary>
         public void BuildUi()
         {
             m_Canvas = EarthOL.Account.AccountUIBuilder.CreateCanvas("ProfileCenterCanvas", 300);
             m_Canvas.transform.SetParent(transform, false);
             var scaler = m_Canvas.GetComponent<CanvasScaler>();
             if (scaler != null) scaler.matchWidthOrHeight = 0f; // 以宽度为基准，避免高屏整体放大
-            m_CanvasHeight = 1080f * Screen.height / Mathf.Max(1f, Screen.width);
+            m_CanvasHeight = Application.isPlaying
+                ? 1080f * Screen.height / Mathf.Max(1f, Screen.width)
+                : 2340f;
             var root = EarthOL.Account.AccountUIBuilder.CreateStretchedRoot(m_Canvas.transform, "Root");
             EarthOL.Account.AccountUIBuilder.CreateBackground(root, "Background", Bg);
 
-            float safeTop = Mathf.Clamp((Screen.height - Screen.safeArea.yMax) / (float)Mathf.Max(1, Screen.height) * m_CanvasHeight, 0f, 160f);
+            float safeTop = Application.isPlaying
+                ? Mathf.Clamp((Screen.height - Screen.safeArea.yMax) / (float)Mathf.Max(1, Screen.height) * m_CanvasHeight, 0f, 160f)
+                : 0f;
             float topPad = 48f + safeTop;
 
             // 头像：导入的图片圆形裁切 + 玫红描边。
@@ -85,16 +100,36 @@ namespace EarthOL.Profile
             m_Nickname.fontStyle = FontStyle.Bold;
             m_Nickname.horizontalOverflow = HorizontalWrapMode.Overflow;
 
-            var close = MakeButton(root, "CloseButton", "×", 44, Purple);
-            PlaceTopLeft((RectTransform)close.transform, 1080f - 48f - 76f, topPad, 76f, 76f);
-            close.onClick.AddListener(Hide);
+            m_CloseButton = MakeButton(root, "CloseButton", "×", 44, Purple);
+            PlaceTopLeft((RectTransform)m_CloseButton.transform, 1080f - 48f - 76f, topPad, 76f, 76f);
 
             float galleryTop = Mathf.Max(m_CanvasHeight * .21f, topPad + avatarSize + 28f);
             BuildGallery(root, galleryTop);
             BuildIntensity(root, galleryTop + m_CanvasHeight * .226f + 36f);
             BuildLogout(root);
 
-            m_Canvas.gameObject.SetActive(false);
+            // 预制体里保持可见，便于在 Prefab Mode 查看/编辑；运行期由 Bind() 收尾时隐藏。
+            m_Canvas.gameObject.SetActive(true);
+        }
+
+        /// <summary>运行期绑定事件（预制体不序列化代码监听器）。</summary>
+        public void Bind()
+        {
+            if (m_Canvas == null) BuildUi();
+            if (m_CloseButton != null) m_CloseButton.onClick.AddListener(Hide);
+            if (m_QuitButton != null) m_QuitButton.onClick.AddListener(() => Application.Quit());
+            if (m_LogoutButton != null) m_LogoutButton.onClick.AddListener(OnLogout);
+            for (int i = 0; i < m_IntensityButtons.Count; i++)
+            {
+                int tier = m_IntensityButtons.Count - 1 - i; // 强=2, 中=1, 弱=0
+                var button = m_IntensityButtons[i];
+                button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(() => ApplyIntensity(tier));
+            }
+            // 动态追加震动开关（不改预制体，保留手改设计）
+            BuildVibration();
+
+            if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
         }
 
         void BuildAvatar(Transform parent)
@@ -107,7 +142,8 @@ namespace EarthOL.Profile
             maskRect.offsetMin = Vector2.zero;
             maskRect.offsetMax = Vector2.zero;
             var maskImage = maskGo.AddComponent<Image>();
-            maskImage.sprite = ProfileArt.ToSprite(ProfileArt.Circle(256, Color.white, Color.white, 0f));
+            maskImage.sprite = ProfileArt.LoadSprite("UI/_profile/avatar_mask",
+                () => ProfileArt.Circle(256, Color.white, Color.white, 0f));
             var mask = maskGo.AddComponent<Mask>();
             mask.showMaskGraphic = false;
 
@@ -119,10 +155,10 @@ namespace EarthOL.Profile
             photoRect.offsetMin = Vector2.zero;
             photoRect.offsetMax = Vector2.zero;
             var photo = photoGo.AddComponent<Image>();
-            var avatarTexture = Resources.Load<Texture2D>("Profile/avatar");
-            if (avatarTexture != null)
+            var avatarSprite = ProfileArt.LoadSprite("Profile/avatar");
+            if (avatarSprite != null)
             {
-                photo.sprite = ProfileArt.ToSprite(avatarTexture);
+                photo.sprite = avatarSprite;
                 photo.preserveAspect = true;
                 photo.color = Color.white;
             }
@@ -140,7 +176,8 @@ namespace EarthOL.Profile
             ringRect.offsetMin = Vector2.zero;
             ringRect.offsetMax = Vector2.zero;
             var ringImage = ringGo.AddComponent<Image>();
-            ringImage.sprite = ProfileArt.ToSprite(ProfileArt.Circle(256, new Color(0f, 0f, 0f, 0f), Rose, 16f));
+            ringImage.sprite = ProfileArt.LoadSprite("UI/_profile/avatar_ring",
+                () => ProfileArt.Circle(256, new Color(0f, 0f, 0f, 0f), Rose, 16f));
             ringImage.preserveAspect = true;
             ringImage.raycastTarget = false;
         }
@@ -156,14 +193,16 @@ namespace EarthOL.Profile
             var galleryRect = (RectTransform)gallery.transform;
             PlaceTopLeft(galleryRect, x, top, width, height);
             var galleryImage = gallery.AddComponent<Image>();
-            galleryImage.sprite = ProfileArt.ToSprite(ProfileArt.RoundedRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 48f, Cream));
+            galleryImage.sprite = ProfileArt.LoadSprite("UI/_profile/gallery_bg",
+                () => ProfileArt.RoundedRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 48f, Cream));
 
             var book = new GameObject("BookIcon", typeof(RectTransform));
             book.transform.SetParent(root, false);
             var bookRect = (RectTransform)book.transform;
             PlaceTopLeft(bookRect, x - 22f, top - 34f, 116f, 116f);
             var bookImage = book.AddComponent<Image>();
-            bookImage.sprite = ProfileArt.ToSprite(ProfileArt.BookIcon(128, Purple));
+            bookImage.sprite = ProfileArt.LoadSprite("UI/_profile/book_icon",
+                () => ProfileArt.BookIcon(128, Purple));
             bookImage.preserveAspect = true;
             bookImage.raycastTarget = false;
 
@@ -219,22 +258,33 @@ namespace EarthOL.Profile
             var blockRect = (RectTransform)block.transform;
             PlaceTopLeft(blockRect, x, top, width, height);
             var blockImage = block.AddComponent<Image>();
-            blockImage.sprite = ProfileArt.ToSprite(ProfileArt.RoundedTopRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 64f, Lime));
+            blockImage.sprite = ProfileArt.LoadSprite("UI/_profile/intensity_bg",
+                () => ProfileArt.RoundedTopRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 64f, Lime));
             blockImage.raycastTarget = false;
 
             var title = EarthOL.Account.AccountUIBuilder.CreateText(block.transform, "Title", "战斗强度", 42, DarkText, TextAnchor.MiddleCenter);
             var titleRect = (RectTransform)title.transform;
             PlaceTopLeft(titleRect, 0f, 22f, width, 62f);
             title.fontStyle = FontStyle.Bold;
+            var tierSprite = ProfileArt.LoadSprite("UI/settings-tier");
+            if (tierSprite != null)
+            {
+                title.gameObject.SetActive(false);
+                var titleArt = new GameObject("TierTitleArtwork", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+                titleArt.transform.SetParent(block.transform, false);
+                var titleImage = titleArt.GetComponent<Image>();
+                titleImage.sprite = tierSprite;
+                titleImage.preserveAspect = true;
+                titleImage.raycastTarget = false;
+                PlaceTopLeft((RectTransform)titleArt.transform, 24f, 14f, 300f, 66f);
+            }
 
             string[] labels = { "强", "中", "弱" };
-            int[] tiers = { 2, 1, 0 };
             float buttonWidth = 250f;
             float totalWidth = buttonWidth * 3f + 24f * 2f;
             float startX = (width - totalWidth) * .5f;
             for (int i = 0; i < 3; i++)
             {
-                int tier = tiers[i];
                 var button = MakeButton(block.transform, "Tier" + labels[i], labels[i], 44, Cream);
                 PlaceTopLeft((RectTransform)button.transform, startX + i * (buttonWidth + 24f), 112f, buttonWidth, 92f);
                 var image = button.GetComponent<Image>();
@@ -242,24 +292,50 @@ namespace EarthOL.Profile
                 label.color = DarkText;
                 m_IntensityImages.Add(image);
                 m_IntensityLabels.Add(label);
-                int captured = tier;
-                button.onClick.AddListener(() => ApplyIntensity(captured));
+                m_IntensityButtons.Add(button);
             }
+        }
+
+        void BuildVibration()
+        {
+            if (m_VibrationButton != null) return;
+            if (m_Canvas == null) return;
+            var root = m_Canvas.transform.Find("Root");
+            if (root == null) return;
+
+            // 放在「战斗强度」块下方（跟随其实际位置，兼容手改布局）
+            var intensityBlock = root.Find("Intensity") as RectTransform;
+            float vibrationTop;
+            if (intensityBlock != null)
+            {
+                vibrationTop = -intensityBlock.anchoredPosition.y + intensityBlock.sizeDelta.y + 24f;
+            }
+            else
+            {
+                // 兜底：原始设计坐标
+                float galleryTop = Mathf.Max(2340f * .21f, 48f + 1080f * .29f + 28f);
+                vibrationTop = (galleryTop + 2340f * .226f + 36f) + 238f + 24f;
+            }
+
+            m_VibrationButton = MakeButton(root, "Vibration", "震动反馈：开", 42, Purple);
+            PlaceTopLeft((RectTransform)m_VibrationButton.transform, 48f, vibrationTop, 1080f - 96f, 120f);
+            m_VibrationLabel = m_VibrationButton.GetComponentInChildren<Text>();
+            m_VibrationButton.onClick.AddListener(ToggleVibration);
         }
 
         void BuildLogout(RectTransform root)
         {
-            float safeBottom = Mathf.Clamp(Screen.safeArea.yMin / (float)Mathf.Max(1, Screen.height) * m_CanvasHeight, 0f, 160f);
+            float safeBottom = Application.isPlaying
+                ? Mathf.Clamp(Screen.safeArea.yMin / (float)Mathf.Max(1, Screen.height) * m_CanvasHeight, 0f, 160f)
+                : 0f;
             float bottom = 40f + safeBottom;
-            float x = 48f;
-            float width = 1080f - 96f;
             float height = 126f;
             float quitY = m_CanvasHeight - bottom - height;
-            BuildBottomAction(root, "Quit", "退出游戏", new Color(.34f, .16f, .25f, 1f), quitY, Application.Quit);
-            BuildBottomAction(root, "Logout", "退出登录", Rose, quitY - 16f - height, OnLogout);
+            m_QuitButton = BuildBottomAction(root, "Quit", "退出游戏", Quit, quitY);
+            m_LogoutButton = BuildBottomAction(root, "Logout", "退出登录", Rose, quitY - 16f - height);
         }
 
-        void BuildBottomAction(RectTransform root, string name, string label, Color color, float y, System.Action onClick)
+        Button BuildBottomAction(RectTransform root, string name, string label, Color color, float y)
         {
             float width = 1080f - 96f;
             float height = 126f;
@@ -268,7 +344,9 @@ namespace EarthOL.Profile
             var blockRect = (RectTransform)block.transform;
             PlaceTopLeft(blockRect, 48f, y, width, height);
             var blockImage = block.AddComponent<Image>();
-            blockImage.sprite = ProfileArt.ToSprite(ProfileArt.RoundedRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 40f, color));
+            string artPath = name == "Logout" ? "UI/_profile/logout_bg" : "UI/_profile/quit_bg";
+            blockImage.sprite = ProfileArt.LoadSprite(artPath,
+                () => ProfileArt.RoundedRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 40f, color));
             blockImage.raycastTarget = true;
             var button = block.AddComponent<Button>();
             button.targetGraphic = blockImage;
@@ -284,7 +362,8 @@ namespace EarthOL.Profile
                 iconRect.anchoredPosition = new Vector2(width * .28f, 0f);
                 iconRect.sizeDelta = new Vector2(62f, 62f);
                 var iconImage = icon.AddComponent<Image>();
-                iconImage.sprite = ProfileArt.ToSprite(ProfileArt.PowerIcon(128, Color.white));
+                iconImage.sprite = ProfileArt.LoadSprite("UI/_profile/power_icon",
+                    () => ProfileArt.PowerIcon(128, Color.white));
                 iconImage.preserveAspect = true;
                 iconImage.raycastTarget = false;
             }
@@ -299,7 +378,7 @@ namespace EarthOL.Profile
             labelText.fontStyle = FontStyle.Bold;
             labelText.alignment = TextAnchor.MiddleCenter;
 
-            button.onClick.AddListener(() => onClick?.Invoke());
+            return button;
         }
 
         public void Show()
@@ -324,6 +403,7 @@ namespace EarthOL.Profile
             m_Nickname.text = nickname;
             RebuildGallery();
             RefreshIntensity();
+            RefreshVibration();
         }
 
         void RebuildGallery()
@@ -384,6 +464,18 @@ namespace EarthOL.Profile
         {
             if (m_Combat != null) m_Combat.SetHealthTier(tier);
             RefreshIntensity();
+        }
+
+        void ToggleVibration()
+        {
+            VibrationFeedback.Enabled = !VibrationFeedback.Enabled;
+            RefreshVibration();
+        }
+
+        void RefreshVibration()
+        {
+            if (m_VibrationLabel != null)
+                m_VibrationLabel.text = "震动反馈：" + (VibrationFeedback.Enabled ? "开" : "关");
         }
 
         void OpenPreview(int index)
