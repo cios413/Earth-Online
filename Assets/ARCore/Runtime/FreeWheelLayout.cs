@@ -18,7 +18,7 @@ namespace EarthOL.ARCore
         public Rect PanelRect => new Rect(0, height - PeakHeight + OffsetY, width, PeakHeight);
         public Rect HandleRect => new Rect(width * .5f - Mathf.Max(32f, 72f * Scale),
             PanelRect.y - Mathf.Max(32f, 76f * Scale), Mathf.Max(64f, 144f * Scale), Mathf.Max(40f, 92f * Scale));
-        public float Step => width * .22f;
+        public float Step => (2f * 100f + 48f) * Scale; // 与两侧槽位的中心间距一致
 
         public float ArcHeight(float x)
         {
@@ -29,14 +29,26 @@ namespace EarthOL.ARCore
 
         public Vector2 SlotCenter(float offset)
         {
-            float x = width * .5f + Step * offset;
+            // 中间放大、两侧同大小；按半径 + 统一间距计算中心位置，保证边缘间距一致
+            const float middleRadius = 160f;
+            const float sideRadius = 100f;
+            const float gap = 48f;
+            float x = width * .5f;
+            float d = Mathf.Abs(offset);
+            if (d > 0.0001f)
+            {
+                float dist = d < 1f
+                    ? d * (middleRadius + sideRadius + gap)
+                    : (middleRadius + sideRadius + gap) + (d - 1f) * (2f * sideRadius + gap);
+                x += Mathf.Sign(offset) * dist * Scale;
+            }
             return new Vector2(x, height - ArcHeight(x) + height * 220f / 2732f + OffsetY);
         }
 
         public float SlotRadius(float offset)
         {
-            float distance = Mathf.Abs(offset);
-            return (distance <= 1f ? Mathf.Lerp(144f, 112f, distance) : Mathf.Lerp(112f, 82f, distance - 1f)) * Scale;
+            // 中间放大（160），两侧一致（100），随 |offset| 平滑过渡
+            return Mathf.Lerp(160f, 100f, Mathf.Clamp01(Mathf.Abs(offset))) * Scale;
         }
 
         public float SlotOpacity(float offset) => Mathf.Clamp01(1f - Mathf.Abs(offset) * .32f);

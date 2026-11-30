@@ -553,9 +553,7 @@ namespace EarthOL.Account
             var labelRect = new Rect(pad, y, Screen.width * 0.55f, height);
             GUI.Label(labelRect, "账号：" + account, label);
 
-            float buttonWidth = Mathf.Max(110f, 170f * scale);
-            var logoutRect = new Rect(Screen.width - pad - buttonWidth, y, buttonWidth, height);
-            if (GUI.Button(logoutRect, "退出登录", button)) Logout();
+            // 右下角「退出登录」已删除；「个人主页」由 ModeSelectUI 预制体里的 uGUI 按钮承载
         }
     }
 }

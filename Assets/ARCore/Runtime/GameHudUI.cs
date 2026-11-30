@@ -32,6 +32,8 @@ namespace EarthOL.ARCore
 
         float m_ToastUntil;
         AppMode m_Mode = AppMode.Free;
+        Color m_StickerRestColor = Color.white;
+        Color m_ShowcaseRestColor = Color.white;
 
         [Header("按钮颜色（可在预制体 Inspector 中修改）")]
         [SerializeField] Color buttonNormalColor = new Color(.68f, .75f, .82f);
@@ -92,6 +94,9 @@ namespace EarthOL.ARCore
             if (m_ScreenshotButton != null) m_ScreenshotButton.onClick.AddListener(() => ScreenshotClicked?.Invoke());
             if (m_StickerButton != null) m_StickerButton.onClick.AddListener(() => StickerClicked?.Invoke());
             if (m_ShowcaseButton != null) m_ShowcaseButton.onClick.AddListener(() => ShowcaseClicked?.Invoke());
+            // 记住预制体里手动设的颜色（例如透明），未激活时恢复它而非蓝灰
+            if (m_StickerImage != null) m_StickerRestColor = m_StickerImage.color;
+            if (m_ShowcaseImage != null) m_ShowcaseRestColor = m_ShowcaseImage.color;
         }
 
         public void Show()
@@ -112,7 +117,7 @@ namespace EarthOL.ARCore
             if (m_ShowcaseButton != null) m_ShowcaseButton.gameObject.SetActive(mode == AppMode.Free);
         }
 
-        public void SetStickerActive(bool active) => Tint(m_StickerImage, active ? stickerActiveColor : buttonNormalColor);
+        public void SetStickerActive(bool active) => Tint(m_StickerImage, active ? stickerActiveColor : m_StickerRestColor);
 
         public void SetShowcaseActive(bool active) => Tint(m_ShowcaseImage, active ? showcaseActiveColor : buttonNormalColor);
 

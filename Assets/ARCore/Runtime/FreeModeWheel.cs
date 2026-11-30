@@ -196,7 +196,10 @@ namespace EarthOL.ARCore
             var layout = Layout;
             Color previous = GUI.color;
             int nearest = Mathf.RoundToInt(m_Scroll);
-            // Item sprites move behind five stationary, genuinely transparent circular apertures.
+            // 地球圆盘背景（无孔洞）
+            GUI.color = new Color(1, 1, 1, CanInteract ? 1f : .45f);
+            GUI.DrawTexture(layout.PanelRect, m_Panel, ScaleMode.StretchToFill, true);
+            // 所有物品一起转动
             for (int i = nearest - 3; i <= nearest + 3; i++)
             {
                 float offset = i - m_Scroll;
@@ -212,13 +215,6 @@ namespace EarthOL.ARCore
                     float inset = rect.width * .07f;
                     GUI.DrawTexture(new Rect(rect.x + inset, rect.y + inset, rect.width - inset * 2, rect.height - inset * 2), m_Thumbnails[index]);
                 }
-            }
-            GUI.color = Color.white;
-            GUI.DrawTexture(layout.PanelRect, m_Panel, ScaleMode.StretchToFill, true);
-            for (int i = -2; i <= 2; i++)
-            {
-                GUI.color = i == 0 ? new Color(.73f, .96f, 1f, .86f) : new Color(.71f, .81f, .88f, layout.SlotOpacity(i) * .6f);
-                GUI.DrawTexture(layout.SlotRect(i), m_Ring);
             }
             GUI.color = previous;
             float scale = layout.Scale;
@@ -247,7 +243,7 @@ namespace EarthOL.ARCore
                     fontSize = Mathf.Max(26, Mathf.RoundToInt(46f * expanded.Scale)),
                     normal = { textColor = new Color(1f, .94f, .62f) }
                 };
-                GUI.Label(new Rect(0f, hintY, Screen.width, 72f), "点击以选中目标", hint);
+                GUI.Label(new Rect(0f, hintY, Screen.width, 72f), "双击以选中目标", hint);
             }
         }
 
@@ -311,15 +307,12 @@ namespace EarthOL.ARCore
                 Vector2 point = new Vector2((x + .5f) / width * layout.width,
                     layout.height - (y + .5f) / height * layout.PeakHeight);
                 float edge = Mathf.Clamp01((point.y - (layout.height - layout.ArcHeight(point.x))) * height / layout.PeakHeight);
-                float hole = 1f;
-                for (int slot = -2; slot <= 2; slot++)
-                    hole = Mathf.Min(hole, Mathf.Clamp01((Vector2.Distance(point, layout.SlotCenter(slot)) - layout.SlotRadius(slot)) * width / layout.width));
                 float highlight = Mathf.Exp(-Mathf.Max(0, point.y - layout.height + layout.ArcHeight(point.x)) / (layout.height * .003f));
                 Color color = Color.Lerp(new Color(.045f, .075f, .11f), new Color(.26f, .39f, .46f), highlight * .85f);
-                color.a = edge * hole;
+                color.a = edge;
                 pixels[y * width + x] = color;
             }
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { name = "Free wheel aperture mask", wrapMode = TextureWrapMode.Clamp };
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false) { name = "Free wheel panel", wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(pixels); texture.Apply(false, true);
             return texture;
         }
@@ -365,6 +358,33 @@ namespace EarthOL.ARCore
             }
             catch { DestroyTexture(result); throw; }
             finally { RenderTexture.active = previous; RenderTexture.ReleaseTemporary(target); }
+        }
+
+        static Texture2D ReadableEarth()
+        {
+            // 资源1 地球（工程里名为 icon-earth，与 UIsvg/资源 1.png 同源 887×874）
+            try
+            {
+                var sprite = Resources.Load<Sprite>("UI/icon-earth");
+                if (sprite == null) return null;
+                var source = sprite.texture;
+                if (source == null) return null;
+                var rt = RenderTexture.GetTemporary(source.width, source.height, 0, RenderTextureFormat.ARGB32);
+                var previous = RenderTexture.active;
+                RenderTexture.active = rt;
+                Graphics.Blit(source, rt);
+                var result = new Texture2D(source.width, source.height, TextureFormat.RGBA32, false);
+                result.ReadPixels(new Rect(0, 0, source.width, source.height), 0, 0);
+                result.Apply(false, true);
+                RenderTexture.active = previous;
+                RenderTexture.ReleaseTemporary(rt);
+                return result;
+            }
+            catch (System.Exception e)
+            {
+                Debug.LogWarning("[FreeWheel] 读取地球纹理失败，回退默认背景：" + e.Message);
+                return null;
+            }
         }
 
         void OnApplicationFocus(bool focused) { if (!focused) ResetInteraction(); }

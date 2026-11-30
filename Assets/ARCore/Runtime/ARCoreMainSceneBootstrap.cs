@@ -40,6 +40,7 @@ namespace EarthOL.ARCore
         public GameMode CurrentMode { get; private set; }
         public AppMode SelectedAppMode { get; private set; }
         public bool SessionActive { get; private set; }
+        public bool EntryRequested => m_EntryRequested;
         public bool IsInitializing { get; private set; }
         public bool RuntimeReady { get; private set; }
         public int SessionVersion { get; private set; }
@@ -68,6 +69,10 @@ namespace EarthOL.ARCore
             }
             m_Overlay = new GameObject("ARCore Mode Overlay").AddComponent<ARCoreModeOverlay>();
             m_Overlay.Configure(this);
+            // 提前创建个人中心，让模式选择页的「个人主页」按钮可用（战斗/截图依赖稍后重新注入）
+            ProfileCenter = CreateUi<ProfileCenterController>("UIPrefabs/ProfileCenter", "Profile Center");
+            ProfileCenter.Configure(PlayerDataService.Instance, AuthenticationManager.Instance, null, null, null);
+            ProfileCenter.Bind();
             while (!m_EntryRequested) yield return null;
             IsInitializing = true;
             BuildSharedRuntime();
@@ -106,10 +111,8 @@ namespace EarthOL.ARCore
             preview.Configure(ScreenshotStore);
             preview.Bind();
 
-            ProfileCenter = CreateUi<ProfileCenterController>("UIPrefabs/ProfileCenter", "Profile Center");
             ProfileCenter.Configure(PlayerDataService.Instance, AuthenticationManager.Instance,
                 CombatController, ScreenshotStore, preview);
-            ProfileCenter.Bind();
             var light = new GameObject("ARCore Light").AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.1f;
@@ -151,6 +154,7 @@ namespace EarthOL.ARCore
         {
             if (!RuntimeReady || IsInitializing) return;
             SessionActive = false;
+            m_EntryRequested = false;
             SessionVersion++;
             DetectionManager.StopDetection();
             PersonTracking.ClearPeople();

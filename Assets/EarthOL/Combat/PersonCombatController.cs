@@ -594,17 +594,21 @@ namespace EarthOL.Combat
 
         void DrawSelection(GUIStyle text)
         {
-            foreach (var person in m_Tracking.Persons) DrawPersonBox(person);
+            // 选择阶段：所有识别到的人物统一用细框
+            float thin = Mathf.Max(1f, personBoxThickness * .5f);
+            foreach (var person in m_Tracking.Persons) DrawPersonBox(person, thin);
         }
 
-        void DrawPersonBox(PersonPoseData person)
+        void DrawPersonBox(PersonPoseData person) => DrawPersonBox(person, personBoxThickness * 2f); // 选中后加粗
+
+        void DrawPersonBox(PersonPoseData person, float thickness)
         {
             if (person == null || person.trackingConfidence < .2f || m_Camera == null) return;
             Vector3 vmin = m_Camera.ViewportToScreenPoint(new Vector3(person.screenRect.xMin, person.screenRect.yMin, 0));
             Vector3 vmax = m_Camera.ViewportToScreenPoint(new Vector3(person.screenRect.xMax, person.screenRect.yMax, 0));
             Rect box = Rect.MinMaxRect(Mathf.Min(vmin.x, vmax.x), Screen.height - Mathf.Max(vmin.y, vmax.y),
                 Mathf.Max(vmin.x, vmax.x), Screen.height - Mathf.Min(vmin.y, vmax.y));
-            DrawBoxOutline(box, personBoxThickness, personBoxColor);
+            DrawBoxOutline(box, thickness, personBoxColor);
         }
 
         HealthBarAnim GetHealthAnim(int id)

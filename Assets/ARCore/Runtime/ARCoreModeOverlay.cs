@@ -10,8 +10,8 @@ namespace EarthOL.ARCore
     {
         public static ARCoreModeOverlay Instance { get; private set; }
         static readonly Rect[] s_NoRects = new Rect[0];
-        static readonly Color s_FreeTransitionColor = new Color(.714f, 1f, .235f, 1f);   // 荧光绿 #B6FF3C
-        static readonly Color s_CombatTransitionColor = new Color(.608f, .302f, 1f, 1f);  // 荧光紫 #9B4DFF
+        static readonly Color s_FreeTransitionColor = new Color(182f / 255f, 1f, 60f / 255f, 1f);   // 荧光绿 #B6FF3C
+        static readonly Color s_CombatTransitionColor = new Color(155f / 255f, 77f / 255f, 1f, 1f);  // 荧光紫 #9B4DFF
 
         ARCoreMainSceneBootstrap m_Bootstrap;
         Rect[] m_ButtonRects = s_NoRects;
@@ -27,6 +27,7 @@ namespace EarthOL.ARCore
         GameHudUI m_Hud;
         ModeTransition m_Transition;
         SettlementUI m_Settlement;
+        ShowcaseUI m_Showcase;
 
         [Header("HUD · 顶部按钮文案与文字色")]
         [SerializeField] Color buttonTextColor = Color.white;
@@ -57,6 +58,8 @@ namespace EarthOL.ARCore
         [SerializeField] string showcaseSidebarEmptyText = "长按人物以抓取老鼠干";
         bool m_ShowcaseSidebarOpen;
         Vector2 m_ShowcaseSidebarScroll;
+        Texture2D m_ShowcaseSidebarBackground;
+        Texture2D m_StickerSkinPanelBackground;
         bool m_SidebarDragging;
         int m_SidebarPointer;
         Vector2 m_SidebarLastGui;
@@ -142,6 +145,7 @@ namespace EarthOL.ARCore
             m_Hud = CreateGameHud();
             m_Transition = gameObject.AddComponent<ModeTransition>();
             m_Settlement = CreateSettlement();
+            m_Showcase = CreateShowcase();
         }
 
         ModeSelectUI CreateModeSelect()
@@ -153,6 +157,7 @@ namespace EarthOL.ARCore
             ui.Bind();
             ui.CombatSelected += () => PlayTransition(AppMode.Combat);
             ui.FreeSelected += () => PlayTransition(AppMode.Free);
+            ui.ProfileClicked += OpenProfileCenter;
             return ui;
         }
 
@@ -160,7 +165,11 @@ namespace EarthOL.ARCore
         {
             if (m_Transition == null || m_Transition.Playing) return;
             var color = mode == AppMode.Combat ? s_CombatTransitionColor : s_FreeTransitionColor;
-            m_Transition.Play(color, () => m_Bootstrap?.EnterApp(mode));
+            m_Transition.Play(color, () =>
+            {
+                m_ModeSelect?.Hide();   // 盖满的同一帧就隐藏，避免转场后闪一下模式选择画面
+                m_Bootstrap?.EnterApp(mode);
+            });
         }
 
         GameHudUI CreateGameHud()
@@ -187,7 +196,11 @@ namespace EarthOL.ARCore
                 ? Instantiate(prefab).GetComponent<SettlementUI>()
                 : new GameObject("Settlement UI").AddComponent<SettlementUI>();
             ui.Bind();
-            ui.RestartClicked += () => m_Bootstrap?.CombatController?.RestartOrContinue();
+            ui.RestartClicked += () =>
+            {
+                ui.Hide();
+                m_Bootstrap?.CombatController?.RestartOrContinue();
+            };
             ui.Hide();
             return ui;
         }
@@ -196,6 +209,28 @@ namespace EarthOL.ARCore
         {
             if (m_Settlement != null && m_Bootstrap != null && m_Bootstrap.CombatController != null)
                 m_Bootstrap.CombatController.ResultReady += m_Settlement.Show;
+        }
+
+        ShowcaseUI CreateShowcase()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/Showcase");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<ShowcaseUI>()
+                : new GameObject("Showcase UI").AddComponent<ShowcaseUI>();
+            ui.Bind();
+            ui.ExitClicked += () => m_Bootstrap?.ShowcaseController?.ExitPresentation();
+            ui.ReplaceClicked += () =>
+            {
+                m_Bootstrap?.ShowcaseController?.PromoteCurrentToLatest();
+                ShowToast("已替换背包中的老鼠干");
+            };
+            ui.DeleteClicked += () =>
+            {
+                m_Bootstrap?.ShowcaseController?.RemoveCurrentEntry();
+                m_Bootstrap?.ShowcaseController?.ExitPresentation();
+            };
+            ui.Hide();
+            return ui;
         }
 
         void ApplyConfig(OverlayHudConfig config)
@@ -316,7 +351,13 @@ namespace EarthOL.ARCore
             if (EarthOL.Profile.GameScreenshotStore.HideUiForCapture) return;
             if (EarthOL.Account.AccountUIController.BlocksGameUi) return;
             if (EarthOL.Profile.ProfileCenterController.BlocksGameUi || EarthOL.Profile.ScreenshotPreviewController.BlocksGameUi) return;
-            if (!m_Bootstrap.SessionActive) { m_ModeSelect?.Show(m_Bootstrap.IsInitializing); m_Hud?.Hide(); return; }
+            if (!m_Bootstrap.SessionActive)
+            {
+                if (m_Bootstrap.EntryRequested) m_ModeSelect?.Hide();
+                else m_ModeSelect?.Show(m_Bootstrap.IsInitializing);
+                m_Hud?.Hide();
+                return;
+            }
             m_ModeSelect?.Hide();
             m_Hud?.Show();
             m_Hud?.SetMode(m_Bootstrap.SelectedAppMode);
@@ -324,8 +365,7 @@ namespace EarthOL.ARCore
             m_Hud?.SetShowcaseActive(m_ShowcaseSidebarOpen);
 
             bool presenting = IsShowingShowcase;
-            if (presenting) DrawShowcaseBackground();
-            DrawPresentingButtons(presenting);
+            if (presenting) m_Showcase?.Show(); else m_Showcase?.Hide();
             if (!m_Bootstrap.SessionActive) return;
             if (presenting) DrawShowcaseModel();
             else UpdateDetectionStatus();
@@ -407,8 +447,25 @@ namespace EarthOL.ARCore
             float gap = Mathf.Max(8f, panel.width * .045f);
             float header = Mathf.Max(32f, panel.height * .11f);
             Color previous = GUI.color;
-            GUI.color = panelColor;
-            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            if (m_StickerSkinPanelBackground == null)
+            {
+                m_StickerSkinPanelBackground = Resources.Load<Texture2D>("UI/资源 53");
+                if (m_StickerSkinPanelBackground == null)
+                {
+                    var sprite = Resources.Load<Sprite>("UI/资源 53");
+                    if (sprite != null) m_StickerSkinPanelBackground = sprite.texture;
+                }
+            }
+            if (m_StickerSkinPanelBackground != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(panel, m_StickerSkinPanelBackground, ScaleMode.StretchToFill);
+            }
+            else
+            {
+                GUI.color = panelColor;
+                GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            }
             GUI.color = previous;
             var title = new GUIStyle(GUI.skin.label) { fontSize = Mathf.Max(16, Mathf.RoundToInt(panel.width * .078f)),
                 font = Resources.Load<Font>("Fonts/JT171"),
@@ -468,8 +525,25 @@ namespace EarthOL.ARCore
             var entries = m_Bootstrap.ShowcaseController.Entries;
             Rect panel = ShowcaseSidebarRect();
             Color previous = GUI.color;
-            GUI.color = panelColor;
-            GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            if (m_ShowcaseSidebarBackground == null)
+            {
+                m_ShowcaseSidebarBackground = Resources.Load<Texture2D>("UI/资源 52");
+                if (m_ShowcaseSidebarBackground == null)
+                {
+                    var sprite = Resources.Load<Sprite>("UI/资源 52");
+                    if (sprite != null) m_ShowcaseSidebarBackground = sprite.texture;
+                }
+            }
+            if (m_ShowcaseSidebarBackground != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(panel, m_ShowcaseSidebarBackground, ScaleMode.StretchToFill);
+            }
+            else
+            {
+                GUI.color = panelColor;
+                GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            }
             GUI.color = previous;
             float gap = Mathf.Max(8f, panel.width * .045f);
             float header = Mathf.Max(32f, panel.height * .11f);
@@ -481,7 +555,13 @@ namespace EarthOL.ARCore
                 normal = { textColor = Color.white }
             };
             GUI.Label(new Rect(panel.x + gap, panel.y + gap, panel.width * .65f, header), showcaseSidebarTitle, title);
-            if (GUI.Button(new Rect(panel.xMax - gap - header, panel.y + gap, header, header), "×"))
+            var arrowStyle = new GUIStyle(GUI.skin.button)
+            {
+                fontSize = Mathf.Max(18, Mathf.RoundToInt(panel.width * .09f)),
+                font = Resources.Load<Font>("Fonts/JT171"),
+                alignment = TextAnchor.MiddleCenter
+            };
+            if (GUI.Button(new Rect(panel.xMax - gap - header, panel.y + gap, header, header), "»", arrowStyle))
             { m_ShowcaseSidebarOpen = false; return; }
 
             if (entries == null || entries.Count == 0)

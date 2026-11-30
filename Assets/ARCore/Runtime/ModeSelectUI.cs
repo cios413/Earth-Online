@@ -13,6 +13,7 @@ namespace EarthOL.ARCore
     {
         public event Action CombatSelected;
         public event Action FreeSelected;
+        public event Action ProfileClicked;
 
         [SerializeField] Canvas m_Canvas;
         [SerializeField] Text m_Title;
@@ -21,6 +22,7 @@ namespace EarthOL.ARCore
         [SerializeField] Button m_CombatButton;
         [SerializeField] Button m_FreeButton;
         [SerializeField] Text m_Subtitle;
+        [SerializeField] Button m_ProfileButton;
 
         public bool IsBuilt => m_Canvas != null;
 
@@ -58,17 +60,43 @@ namespace EarthOL.ARCore
             m_Subtitle = EarthOL.Account.AccountUIBuilder.CreateText(root, "Subtitle", "选择你的玩法", 40, Cream, TextAnchor.MiddleCenter);
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_Subtitle.transform, -1650f, 1080f, 70f);
 
+            BuildProfileButton(root);
+
             // 预制体里保持可见，便于在 Prefab Mode 查看/编辑；运行期由 OnGUI 控制显隐。
             m_Canvas.gameObject.SetActive(true);
         }
 
         /// <summary>运行期绑定事件与输入系统（预制体不序列化代码监听器）。</summary>
+        void BuildProfileButton(RectTransform root)
+        {
+            if (m_ProfileButton != null || root == null) return;
+            var profileGo = new GameObject("ProfileButton", typeof(RectTransform));
+            profileGo.transform.SetParent(root, false);
+            var profileRect = (RectTransform)profileGo.transform;
+            profileRect.anchorMin = new Vector2(1f, 1f);
+            profileRect.anchorMax = new Vector2(1f, 1f);
+            profileRect.pivot = new Vector2(1f, 1f);
+            profileRect.anchoredPosition = new Vector2(-21f, -21f);
+            profileRect.sizeDelta = new Vector2(96f, 96f);
+            var profileImage = profileGo.AddComponent<Image>();
+            var personSprite = EarthOL.Profile.ProfileArt.LoadSprite("UI/_profile/person_icon",
+                () => EarthOL.Profile.ProfileArt.PersonIcon(128, new Color(.608f, .302f, 1f, 1f), Color.white));
+            if (personSprite != null) { profileImage.sprite = personSprite; profileImage.preserveAspect = true; profileImage.color = Color.white; }
+            else profileImage.color = new Color(1f, 1f, 1f, .2f);
+            profileImage.raycastTarget = true;
+            m_ProfileButton = profileGo.AddComponent<Button>();
+            m_ProfileButton.targetGraphic = profileImage;
+            m_ProfileButton.transition = Selectable.Transition.None;
+        }
+
         public void Bind()
         {
             if (m_Canvas == null) BuildUi();
             EarthOL.Account.AccountUIBuilder.EnsureEventSystem();
             if (m_CombatButton != null) m_CombatButton.onClick.AddListener(() => CombatSelected?.Invoke());
             if (m_FreeButton != null) m_FreeButton.onClick.AddListener(() => FreeSelected?.Invoke());
+            if (m_ProfileButton == null && m_Canvas != null) BuildProfileButton(m_Canvas.transform.Find("Root") as RectTransform);
+            if (m_ProfileButton != null) m_ProfileButton.onClick.AddListener(() => ProfileClicked?.Invoke());
         }
 
         public void Show(bool initializing)

@@ -18,7 +18,7 @@ namespace EarthOL.EditorTools
     {
         const string kScenePath = "Assets/Scenes/ARCoreMainScene.unity";
         const string kOutputDir = "Builds";
-        const string kApkName = "EarthOL-PokeDeform.apk";
+        const string kApkName = "EarthOL.apk";
 
         [MenuItem("Tools/Earth OL/⑤ 打 Android APK（真机试用）", false, 20)]
         public static void MenuBuild() => Build(development: false);
@@ -45,6 +45,20 @@ namespace EarthOL.EditorTools
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
                 new[] { GraphicsDeviceType.OpenGLES3 });
+
+            // 设置 App 图标为外星人头像（深紫黑底）
+            AssetDatabase.Refresh();
+            AssetDatabase.ImportAsset("Assets/Editor/AppIcon.png", ImportAssetOptions.ForceUpdate);
+            var appIcon = AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Editor/AppIcon.png");
+            if (appIcon != null)
+            {
+                PlayerSettings.SetIconsForTargetGroup(BuildTargetGroup.Android, new[] { appIcon }, IconKind.Application);
+                Debug.Log("[Earth OL] App 图标已设置为外星人头像。");
+            }
+            else
+            {
+                Debug.LogWarning("[Earth OL] 未找到 AppIcon.png，将使用默认图标。");
+            }
 
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);

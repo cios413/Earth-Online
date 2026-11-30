@@ -302,7 +302,7 @@ namespace EarthOL.Account
             rect.sizeDelta = new Vector2(56f, 56f);
 
             var image = go.AddComponent<Image>();
-            image.color = new Color(0f, 0f, 0f, 0f);
+            image.color = new Color(0.4862745f, 1f, 0.3098039f, 1f); // 荧光绿背景 #7CFF4F
             image.raycastTarget = true;
 
             var button = go.AddComponent<Button>();
@@ -318,7 +318,7 @@ namespace EarthOL.Account
             var label = labelGo.AddComponent<Text>();
             label.font = DefaultFont;
             label.fontSize = 30;
-            label.color = new Color(0.4862745f, 1f, 0.3098039f, 1f); // 荧光绿 #7CFF4F
+            label.color = Color.black; // 黑色图标
             label.alignment = TextAnchor.MiddleCenter;
             label.raycastTarget = false;
             label.text = ClosedEye;
@@ -331,6 +331,9 @@ namespace EarthOL.Account
         {
             if (toggle == null || target == null) return;
             var label = toggle.GetComponentInChildren<Text>();
+            var background = toggle.GetComponent<Image>();
+            if (background != null) background.color = new Color(0.4862745f, 1f, 0.3098039f, 1f); // 荧光绿背景
+            if (label != null) label.color = Color.black; // 黑色图标
             toggle.onClick.RemoveAllListeners();
             toggle.onClick.AddListener(() =>
             {

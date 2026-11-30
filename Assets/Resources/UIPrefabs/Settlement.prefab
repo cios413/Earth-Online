@@ -75,7 +75,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -0.0049988, y: -904}
+  m_AnchoredPosition: {x: -0.0049988, y: -923}
   m_SizeDelta: {x: 900, y: 88.5223}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &8143684048701868180
@@ -187,8 +187,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 21300000, guid: 10b269611be36cd49b1b2908a80540c4, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -294,6 +294,8 @@ MonoBehaviour:
   m_Stats: {fileID: 5728314591467057456}
   m_Summary: {fileID: 8581058882496485023}
   m_RestartButton: {fileID: 879926405590353918}
+  m_PreviewRoot: {fileID: 0}
+  m_PreviewImage: {fileID: 0}
 --- !u!1 &2921805692517736589
 GameObject:
   m_ObjectHideFlags: 0
@@ -328,8 +330,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -0.0050097, y: -1204}
-  m_SizeDelta: {x: 842.0251, y: 150}
+  m_AnchoredPosition: {x: -0.0000083447, y: -1140}
+  m_SizeDelta: {x: 983.9195, y: 150}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &3096692106859383626
 CanvasRenderer:
@@ -372,7 +374,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u653B\u51FB 0 \u6B21    \u6700\u9AD8\u8FDE\u51FB 0\n\u66B4\u51FB 0 \u6B21   
+  m_Text: "\u653B\u51FB 0 \u6B21   \u6700\u9AD8\u8FDE\u51FB 0\n\u66B4\u51FB 0 \u6B21  
     \u6709\u6548\u4F24\u5BB3 0"
 --- !u!1 &3112984262584852281
 GameObject:
@@ -483,8 +485,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -241.13, y: -1468}
-  m_SizeDelta: {x: 417.75, y: 769}
+  m_AnchoredPosition: {x: -241.13, y: -1426.6216}
+  m_SizeDelta: {x: 417.75, y: 810.3784}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &6977025108967027764
 CanvasRenderer:
@@ -599,7 +601,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u7EE7\u7EED"
+  m_Text: "\u7EE7\u7EED!~"
 --- !u!1 &7727352983279189463
 GameObject:
   m_ObjectHideFlags: 0

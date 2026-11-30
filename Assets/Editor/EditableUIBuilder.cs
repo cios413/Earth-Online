@@ -89,6 +89,7 @@ namespace EarthOL.EditorTools
             BuildScreenshotPreviewPrefab(overwrite);
             BuildProfileCenterPrefab(overwrite);
             BuildSettlementPrefab(overwrite);
+            BuildShowcasePrefab(overwrite);
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -275,6 +276,14 @@ namespace EarthOL.EditorTools
             var controller = go.AddComponent<EarthOL.ARCore.SettlementUI>();
             controller.BuildUi();
             SavePrefab(go, "Settlement", overwrite);
+        }
+
+        static void BuildShowcasePrefab(bool overwrite)
+        {
+            var go = new GameObject("Showcase");
+            var controller = go.AddComponent<EarthOL.ARCore.ShowcaseUI>();
+            controller.BuildUi();
+            SavePrefab(go, "Showcase", overwrite);
         }
 
         static void BuildScreenshotPreviewPrefab(bool overwrite)

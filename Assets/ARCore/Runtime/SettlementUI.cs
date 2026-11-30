@@ -19,6 +19,9 @@ namespace EarthOL.ARCore
         [SerializeField] Text m_Stats;
         [SerializeField] Text m_Summary;
         [SerializeField] Button m_RestartButton;
+        [SerializeField] RectTransform m_PreviewRoot;
+        [SerializeField] RawImage m_PreviewImage;
+        CombatRound m_CurrentRound;
 
         static readonly Color Cream = new Color(.984f, .961f, .910f, 1f);
         static readonly Color Accent = new Color(.906f, .216f, .369f, 1f);
@@ -47,7 +50,11 @@ namespace EarthOL.ARCore
             photoGo.transform.SetParent(root, false);
             m_Photo = photoGo.AddComponent<RawImage>();
             m_Photo.color = PhotoBg;
-            m_Photo.raycastTarget = false;
+            m_Photo.raycastTarget = true;
+            var photoButton = photoGo.AddComponent<Button>();
+            photoButton.targetGraphic = m_Photo;
+            photoButton.transition = Selectable.Transition.None;
+            photoButton.onClick.AddListener(OpenPreview);
             PlaceTop((RectTransform)m_Photo.transform, -480f, 760f, 560f);
 
             m_Status = EarthOL.Account.AccountUIBuilder.CreateText(root, "Status", "人物贴图截图", 28, Cream, TextAnchor.MiddleCenter);
@@ -60,6 +67,33 @@ namespace EarthOL.ARCore
             m_RestartButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "Restart", "重新选择", 36);
             if (m_RestartButton.targetGraphic is Image restartBg) restartBg.color = Accent;
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_RestartButton.transform, -1620f, 520f, 96f);
+
+            // 全屏预览（默认隐藏，点击结算截图时弹出）
+            var previewGo = new GameObject("Preview", typeof(RectTransform));
+            previewGo.transform.SetParent(root, false);
+            m_PreviewRoot = (RectTransform)previewGo.transform;
+            m_PreviewRoot.anchorMin = Vector2.zero;
+            m_PreviewRoot.anchorMax = Vector2.one;
+            m_PreviewRoot.offsetMin = Vector2.zero;
+            m_PreviewRoot.offsetMax = Vector2.zero;
+            var previewBg = previewGo.AddComponent<Image>();
+            previewBg.color = new Color(0f, 0f, 0f, .96f);
+            previewBg.raycastTarget = true;
+            var previewButton = previewGo.AddComponent<Button>();
+            previewButton.targetGraphic = previewBg;
+            previewButton.transition = Selectable.Transition.None;
+            previewButton.onClick.AddListener(ClosePreview);
+            var previewImgGo = new GameObject("Snapshot", typeof(RectTransform));
+            previewImgGo.transform.SetParent(previewGo.transform, false);
+            m_PreviewImage = previewImgGo.AddComponent<RawImage>();
+            m_PreviewImage.color = Color.white;
+            m_PreviewImage.raycastTarget = false;
+            var previewImgRect = (RectTransform)m_PreviewImage.transform;
+            previewImgRect.anchorMin = new Vector2(.5f, .5f);
+            previewImgRect.anchorMax = new Vector2(.5f, .5f);
+            previewImgRect.pivot = new Vector2(.5f, .5f);
+            previewImgRect.sizeDelta = new Vector2(1080f, 1080f);
+            m_PreviewRoot.gameObject.SetActive(false);
 
             m_Canvas.gameObject.SetActive(true);
         }
@@ -83,13 +117,28 @@ namespace EarthOL.ARCore
         public void Show(CombatRound round)
         {
             if (m_Canvas == null) BuildUi();
+            m_CurrentRound = round;
             m_Canvas.gameObject.SetActive(true);
             Populate(round);
         }
 
         public void Hide()
         {
+            ClosePreview();
             if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
+        }
+
+        void OpenPreview()
+        {
+            var snapshot = m_CurrentRound?.Snapshot;
+            if (m_PreviewRoot == null || snapshot == null || snapshot.Image == null) return;
+            if (m_PreviewImage != null) m_PreviewImage.texture = snapshot.Image;
+            m_PreviewRoot.gameObject.SetActive(true);
+        }
+
+        void ClosePreview()
+        {
+            if (m_PreviewRoot != null) m_PreviewRoot.gameObject.SetActive(false);
         }
 
         void Populate(CombatRound round)
