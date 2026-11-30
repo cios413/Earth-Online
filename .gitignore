@@ -37,3 +37,6 @@ Packages/com.ptc.vuforia.engine-*.tgz
 
 # Unity 构建日志
 apk_build.log
+
+# Android 签名密钥（不要提交到仓库）
+earthol.keystore
