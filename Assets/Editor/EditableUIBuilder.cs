@@ -23,6 +23,7 @@ namespace EarthOL.EditorTools
         const string MenuRoot = "Tools/EarthOL/";
         const string UIPrefabFolder = "Assets/Resources/UIPrefabs";
         const string ProfileArtFolder = "Assets/Resources/UI/_profile";
+        const string GoldenFolder = "Assets/Editor/UIPrefabGolden";
 
         [MenuItem(MenuRoot + "生成可编辑 uGUI 预制体（已存在则跳过，不覆盖）", false, 0)]
         public static void BuildAll() => BuildPrefabs(false);
@@ -41,6 +42,21 @@ namespace EarthOL.EditorTools
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("[EarthOL] 战斗/自由 HUD 预制体已生成到 " + UIPrefabFolder + "/GameHud.prefab");
+        }
+
+        /// <summary>把当前 UIPrefabs 里的手改预制体快照成「黄金模板」；之后「强制重新生成」会复制模板而不是从代码重建。</summary>
+        [MenuItem(MenuRoot + "把手改预制体存为黄金模板", false, 3)]
+        public static void SnapshotGolden()
+        {
+            EnsureFolder(GoldenFolder);
+            foreach (var name in new[] { "AccountUI", "ModeSelect", "ScreenshotPreview", "ProfileCenter", "Settlement", "Showcase", "GameHud" })
+            {
+                string src = UIPrefabFolder + "/" + name + ".prefab";
+                string dst = GoldenFolder + "/" + name + ".prefab";
+                if (File.Exists(src)) File.Copy(src, dst, true);
+            }
+            AssetDatabase.Refresh();
+            Debug.Log("[EarthOL] 已把手改预制体存为黄金模板 → " + GoldenFolder);
         }
 
         static readonly string[] HudIconAssets =
@@ -303,6 +319,21 @@ namespace EarthOL.EditorTools
                 Object.DestroyImmediate(go);
                 return;
             }
+
+            // 强制重新生成：优先用「黄金模板」（手改版）恢复，而不是从代码重建，保住手改。
+            if (overwrite)
+            {
+                string golden = GoldenFolder + "/" + prefabName + ".prefab";
+                if (File.Exists(golden))
+                {
+                    Object.DestroyImmediate(go);
+                    File.Copy(golden, path, true);
+                    AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
+                    Debug.Log("[EarthOL] 已用黄金模板恢复 " + prefabName + "（保留手改）。");
+                    return;
+                }
+            }
+
             PrefabUtility.SaveAsPrefabAsset(go, path);
             Object.DestroyImmediate(go);
         }
