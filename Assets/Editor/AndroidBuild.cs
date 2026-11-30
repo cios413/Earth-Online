@@ -19,22 +19,28 @@ namespace EarthOL.EditorTools
         const string kScenePath = "Assets/Scenes/ARCoreMainScene.unity";
         const string kOutputDir = "Builds";
         const string kApkName = "地球ol.apk";
+        const string kPackageName = "com.DefaultCompany.Myproject";
+        const string kPreviewApkName = "地球ol-手改版.apk";
+        const string kPreviewPackageName = "com.DefaultCompany.EarthOLPreview";
 
         [MenuItem("Tools/Earth OL/⑤ 打 Android APK（真机试用）", false, 20)]
-        public static void MenuBuild() => Build(development: false);
+        public static void MenuBuild() => Build(false, kApkName, "地球ol", kPackageName);
 
-        public static void BuildApk() => Build(development: false);
+        public static void BuildApk() => Build(false, kApkName, "地球ol", kPackageName);
+
+        /// <summary>打一个「手改预览版」：换包名独立安装，不会覆盖桌面上的「地球ol」。</summary>
+        public static void BuildPreviewApk() => Build(false, kPreviewApkName, "地球ol-手改版", kPreviewPackageName);
 
         /// <summary>带脚本调试信息的开发版，出问题时方便 adb logcat / 调试器</summary>
-        public static void BuildDevelopmentApk() => Build(development: true);
+        public static void BuildDevelopmentApk() => Build(true, kApkName, "地球ol", kPackageName);
 
-        static void Build(bool development)
+        static void Build(bool development, string apkName, string productName, string appIdentifier)
         {
             var root = System.IO.Path.GetDirectoryName(Application.dataPath) ?? ".";
             var outputDir = System.IO.Path.Combine(root, kOutputDir);
             System.IO.Directory.CreateDirectory(outputDir);
 
-            var apkPath = System.IO.Path.Combine(outputDir, kApkName);
+            var apkPath = System.IO.Path.Combine(outputDir, apkName);
 
             // APK 而不是 AAB，方便直接安装
             EditorUserBuildSettings.buildAppBundle = false;
@@ -47,7 +53,10 @@ namespace EarthOL.EditorTools
                 new[] { GraphicsDeviceType.OpenGLES3 });
 
             // App 名称（手机桌面显示的名字）
-            PlayerSettings.productName = "地球ol";
+            PlayerSettings.productName = productName;
+
+            // 包名（区分不同 App；预览版换包名，独立安装不覆盖正式版）
+            PlayerSettings.SetApplicationIdentifier(BuildTargetGroup.Android, appIdentifier);
 
             // 正式签名（可发送给他人安装）
             PlayerSettings.Android.useCustomKeystore = true;
