@@ -105,7 +105,9 @@ namespace EarthOL.Profile
 
             float galleryTop = Mathf.Max(m_CanvasHeight * .21f, topPad + avatarSize + 28f);
             BuildGallery(root, galleryTop);
-            BuildIntensity(root, galleryTop + m_CanvasHeight * .226f + 36f);
+            float intensityTop = galleryTop + m_CanvasHeight * .226f + 36f;
+            BuildIntensity(root, intensityTop);
+            BuildVibration(root, intensityTop + 238f + 24f); // 震动开关放在战斗强度下方
             BuildLogout(root);
 
             // 预制体里保持可见，便于在 Prefab Mode 查看/编辑；运行期由 Bind() 收尾时隐藏。
@@ -126,8 +128,9 @@ namespace EarthOL.Profile
                 button.onClick.RemoveAllListeners();
                 button.onClick.AddListener(() => ApplyIntensity(tier));
             }
-            // 动态追加震动开关（不改预制体，保留手改设计）
-            BuildVibration();
+            // 旧预制体里没有震动按钮时，运行时兜底补一个；新预制体已内置，直接接线。
+            if (m_VibrationButton == null) BuildVibrationFallback();
+            if (m_VibrationButton != null) m_VibrationButton.onClick.AddListener(ToggleVibration);
 
             if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
         }
@@ -296,31 +299,28 @@ namespace EarthOL.Profile
             }
         }
 
-        void BuildVibration()
+        void BuildVibration(RectTransform root, float top)
         {
-            if (m_VibrationButton != null) return;
+            m_VibrationButton = MakeButton(root, "Vibration", "震动反馈：开", 42, Purple);
+            PlaceTopLeft((RectTransform)m_VibrationButton.transform, 48f, top, 1080f - 96f, 120f);
+            m_VibrationLabel = m_VibrationButton.GetComponentInChildren<Text>();
+        }
+
+        /// <summary>旧预制体没有震动按钮时的运行时兜底：按「战斗强度」块实际位置动态补一个。</summary>
+        void BuildVibrationFallback()
+        {
             if (m_Canvas == null) return;
             var root = m_Canvas.transform.Find("Root");
             if (root == null) return;
 
-            // 放在「战斗强度」块下方（跟随其实际位置，兼容手改布局）
             var intensityBlock = root.Find("Intensity") as RectTransform;
             float vibrationTop;
             if (intensityBlock != null)
-            {
                 vibrationTop = -intensityBlock.anchoredPosition.y + intensityBlock.sizeDelta.y + 24f;
-            }
             else
-            {
-                // 兜底：原始设计坐标
-                float galleryTop = Mathf.Max(2340f * .21f, 48f + 1080f * .29f + 28f);
-                vibrationTop = (galleryTop + 2340f * .226f + 36f) + 238f + 24f;
-            }
+                vibrationTop = (Mathf.Max(2340f * .21f, 48f + 1080f * .29f + 28f) + 2340f * .226f + 36f) + 238f + 24f;
 
-            m_VibrationButton = MakeButton(root, "Vibration", "震动反馈：开", 42, Purple);
-            PlaceTopLeft((RectTransform)m_VibrationButton.transform, 48f, vibrationTop, 1080f - 96f, 120f);
-            m_VibrationLabel = m_VibrationButton.GetComponentInChildren<Text>();
-            m_VibrationButton.onClick.AddListener(ToggleVibration);
+            BuildVibration((RectTransform)root, vibrationTop);
         }
 
         void BuildLogout(RectTransform root)
@@ -418,12 +418,28 @@ namespace EarthOL.Profile
                     if (entry != null) m_ShownEntries.Add(entry);
 
             m_GalleryHint.gameObject.SetActive(m_ShownEntries.Count == 0);
-            float cell = 210f;
             float gap = 20f;
-            float viewportWidth = 1080f * .92f - 68f;
-            float contentWidth = Mathf.Max(viewportWidth, m_ShownEntries.Count * (cell + gap) - gap);
-            m_GalleryContent.sizeDelta = new Vector2(contentWidth, 0f);
+            float viewportHeight = m_GalleryViewport != null && m_GalleryViewport.rect.height > 1f
+                ? m_GalleryViewport.rect.height : 420f;
+            float viewportWidth = m_GalleryViewport != null && m_GalleryViewport.rect.width > 1f
+                ? m_GalleryViewport.rect.width : 925f;
 
+            // 先按真实照片比例算出每个格子的宽度与总宽
+            float[] widths = new float[m_ShownEntries.Count];
+            float contentWidth = 0f;
+            for (int i = 0; i < m_ShownEntries.Count; i++)
+            {
+                var texture = m_Store != null ? m_Store.LoadThumbnail(m_ShownEntries[i]) : null;
+                m_ThumbTextures.Add(texture);
+                float aspect = (texture != null && texture.height > 0) ? (float)texture.width / texture.height : 1f;
+                float w = Mathf.Clamp(viewportHeight * aspect, 90f, viewportHeight * 2.2f);
+                widths[i] = w;
+                contentWidth += w;
+            }
+            if (m_ShownEntries.Count > 1) contentWidth += gap * (m_ShownEntries.Count - 1);
+            m_GalleryContent.sizeDelta = new Vector2(Mathf.Max(viewportWidth, contentWidth), 0f);
+
+            float x = 0f;
             for (int i = 0; i < m_ShownEntries.Count; i++)
             {
                 var entry = m_ShownEntries[i];
@@ -433,16 +449,22 @@ namespace EarthOL.Profile
                 cellRect.anchorMin = new Vector2(0f, .5f);
                 cellRect.anchorMax = new Vector2(0f, .5f);
                 cellRect.pivot = new Vector2(0f, .5f);
-                cellRect.anchoredPosition = new Vector2(i * (cell + gap), 0f);
-                cellRect.sizeDelta = new Vector2(cell, cell);
+                float w = widths[i];
+                cellRect.anchoredPosition = new Vector2(x, 0f);
+                cellRect.sizeDelta = new Vector2(w, viewportHeight);
+                x += w + gap;
+
                 var cellImage = cellGo.AddComponent<Image>();
                 cellImage.color = new Color(.90f, .86f, .78f, 1f);
                 var cellButton = cellGo.AddComponent<Button>();
                 cellButton.targetGraphic = cellImage;
 
-                var texture = m_Store != null ? m_Store.LoadThumbnail(entry) : null;
-                m_ThumbTextures.Add(texture);
-                if (texture != null) cellImage.sprite = ProfileArt.ToSprite(texture);
+                var texture = m_ThumbTextures[i];
+                if (texture != null)
+                {
+                    cellImage.sprite = ProfileArt.ToSprite(texture);
+                    cellImage.preserveAspect = true;
+                }
                 int captured = i;
                 cellButton.onClick.AddListener(() => OpenPreview(captured));
             }

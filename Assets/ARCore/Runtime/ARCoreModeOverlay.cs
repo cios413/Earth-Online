@@ -77,7 +77,7 @@ namespace EarthOL.ARCore
                 float side = Mathf.Max(68f, 106f * scale);
                 float right = Mathf.Min(Screen.width - pad, Screen.safeArea.xMax - pad) - side - pad;
                 float width = Mathf.Min(Mathf.Max(200f, Screen.width * .30f), right - pad);
-                float height = Mathf.Min(Mathf.Max(440f, 800f * scale), Screen.height * .80f);
+                float height = Mathf.Min(Mathf.Max(460f, 1000f * scale), Screen.height * .88f);
                 float top = Mathf.Clamp(Screen.height * .43f - side * 2f - pad,
                     Screen.height - Screen.safeArea.yMax + pad, Screen.height - height - pad);
                 return new Rect(Mathf.Max(pad, right - width), top, width, height);
@@ -369,10 +369,16 @@ namespace EarthOL.ARCore
             if (!m_Bootstrap.SessionActive) return;
             if (presenting) DrawShowcaseModel();
             else UpdateDetectionStatus();
-            m_Bootstrap.FreeWheel.Draw();
-            if (IsStickerSkinPickerOpen) DrawStickerSkinPicker();
-            DrawShowcaseSidebar();
-            m_Bootstrap.CombatController?.DrawOverlay(presenting);
+
+            // 结算（uGUI 覆盖层）显示时，隐藏 IMGUI 的转盘/锁定框/血条/投掷预览，避免它们盖在结算上面。
+            bool settlementShowing = m_Bootstrap.CombatController != null && m_Bootstrap.CombatController.BlocksInput;
+            if (!settlementShowing)
+            {
+                m_Bootstrap.FreeWheel.Draw();
+                if (IsStickerSkinPickerOpen) DrawStickerSkinPicker();
+                DrawShowcaseSidebar();
+                m_Bootstrap.CombatController?.DrawOverlay(presenting);
+            }
         }
 
         void DrawPresentingButtons(bool presenting)
@@ -514,7 +520,17 @@ namespace EarthOL.ARCore
             }
             GUI.EndScrollView();
             if (selected) return;
-            if (GUI.Button(new Rect(panel.x + gap, panel.yMax - header - gap, panel.width - gap * 2, header), skinPickerBackText))
+
+            // 底部：清空（恢复默认皮肤）+ 返回形变
+            float bottomY = panel.yMax - header - gap;
+            float bottomWidth = panel.width - gap * 2f;
+            float halfWidth = (bottomWidth - gap) * .5f;
+            if (GUI.Button(new Rect(panel.x + gap, bottomY, halfWidth, header), "清空"))
+            {
+                m_Bootstrap.CartoonCanvas.ApplySkinToSelected(PersonStickerSkinCatalog.DefaultSkinId);
+                m_Bootstrap.ClickController.ResetInput();
+            }
+            if (GUI.Button(new Rect(panel.x + gap + halfWidth + gap, bottomY, halfWidth, header), skinPickerBackText))
                 Apply(GameMode.Deform);
         }
 

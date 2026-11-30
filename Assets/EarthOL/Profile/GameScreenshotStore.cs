@@ -202,32 +202,27 @@ namespace EarthOL.Profile
             }
         }
 
-        static Texture2D MakeThumbnail(Texture2D source, int side)
+        static Texture2D MakeThumbnail(Texture2D source, int maxSide)
         {
             int sourceWidth = source.width;
             int sourceHeight = source.height;
             if (sourceWidth <= 0 || sourceHeight <= 0) return null;
 
-            // 中心裁成正方形，再缩到 side，用于横向展示栏的方形缩略图。
-            int crop = Mathf.Min(sourceWidth, sourceHeight);
-            int cropX = (sourceWidth - crop) / 2;
-            int cropY = (sourceHeight - crop) / 2;
+            // 保持真实照片比例：长边缩到 maxSide，短边按比例。
+            float scale = Mathf.Min(1f, (float)maxSide / Mathf.Max(sourceWidth, sourceHeight));
+            int targetWidth = Mathf.Max(1, Mathf.RoundToInt(sourceWidth * scale));
+            int targetHeight = Mathf.Max(1, Mathf.RoundToInt(sourceHeight * scale));
 
-            var temporary = RenderTexture.GetTemporary(side, side, 0, RenderTextureFormat.ARGB32);
+            var temporary = RenderTexture.GetTemporary(targetWidth, targetHeight, 0, RenderTextureFormat.ARGB32);
             var previous = RenderTexture.active;
             Texture2D result = null;
             try
             {
-                var cropped = new Texture2D(crop, crop, TextureFormat.RGBA32, false);
-                cropped.SetPixels(source.GetPixels(cropX, cropY, crop, crop));
-                cropped.Apply(false, false);
-
                 RenderTexture.active = temporary;
-                Graphics.Blit(cropped, temporary);
-                result = new Texture2D(side, side, TextureFormat.RGBA32, false);
-                result.ReadPixels(new Rect(0, 0, side, side), 0, 0);
+                Graphics.Blit(source, temporary);
+                result = new Texture2D(targetWidth, targetHeight, TextureFormat.RGBA32, false);
+                result.ReadPixels(new Rect(0, 0, targetWidth, targetHeight), 0, 0);
                 result.Apply(false, false);
-                UnityEngine.Object.Destroy(cropped);
                 return result;
             }
             catch (Exception exception)

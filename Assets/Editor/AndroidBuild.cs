@@ -18,7 +18,7 @@ namespace EarthOL.EditorTools
     {
         const string kScenePath = "Assets/Scenes/ARCoreMainScene.unity";
         const string kOutputDir = "Builds";
-        const string kApkName = "EarthOL.apk";
+        const string kApkName = "地球ol.apk";
 
         [MenuItem("Tools/Earth OL/⑤ 打 Android APK（真机试用）", false, 20)]
         public static void MenuBuild() => Build(development: false);
@@ -45,6 +45,16 @@ namespace EarthOL.EditorTools
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android,
                 new[] { GraphicsDeviceType.OpenGLES3 });
+
+            // App 名称（手机桌面显示的名字）
+            PlayerSettings.productName = "地球ol";
+
+            // 正式签名（可发送给他人安装）
+            PlayerSettings.Android.useCustomKeystore = true;
+            PlayerSettings.Android.keystoreName = "earthol.keystore";
+            PlayerSettings.Android.keystorePass = "earthol123456";
+            PlayerSettings.Android.keyaliasName = "earthol";
+            PlayerSettings.Android.keyaliasPass = "earthol123456";
 
             // 设置 App 图标为外星人头像（深紫黑底）
             AssetDatabase.Refresh();
