@@ -47,7 +47,7 @@ namespace EarthOL.BodyThrow
         Vector2 m_HipCenter;
         bool m_HeadValid;
         bool m_TorsoValid;
-        string m_Status = "双击人物选择目标";
+        string m_Status = "Double-tap a person to select";
         float m_NextDiagnosticLog;
         BodyPoseResult m_Current;
         bool m_TrackingEnabled;
@@ -101,9 +101,9 @@ namespace EarthOL.BodyThrow
             ExpireParts();
 
             if (m_TrackingEnabled && Time.realtimeSinceStartup - m_LastSeenTime > PoseLostGrace)
-                ResetTracking("人物丢失，请重新双击选择");
+                ResetTracking("Person lost, double-tap to re-select");
             if (m_SelectionPending && Time.realtimeSinceStartup - m_SelectionStartTime > 3f)
-                ResetTracking("未找到可靠的人物，请重新双击");
+                ResetTracking("No reliable person found, double-tap again");
 
             if (!m_TrackingEnabled && !m_SelectionPending) return;
             if (!m_Rig.gameObject.activeInHierarchy && !m_SelectionPending) return;
@@ -117,7 +117,7 @@ namespace EarthOL.BodyThrow
                 catch (System.Exception exception)
                 {
                     Debug.LogException(exception);
-                    ResetTracking("姿态检测失败，请检查日志后重新选择");
+                    ResetTracking("Pose detection failed, check logs and re-select");
                 }
             }
         }
@@ -260,9 +260,9 @@ namespace EarthOL.BodyThrow
                 m_HeadSeenTime = m_TorsoSeenTime = float.NegativeInfinity;
                 m_Raw = default;
                 m_HeadValid = m_TorsoValid = false;
-                m_Status = "正在选择人物";
+                m_Status = "Selecting person";
                 m_Rig.HideTrackedParts();
-                Debug.Log("[Pose] 双击收到，开始在点击位置附近选择人物");
+                Debug.Log("[Pose] 双击收到，开始在点击位置附近SelectPerson");
                 return;
             }
 
@@ -286,7 +286,7 @@ namespace EarthOL.BodyThrow
                 m_SelectionPending = false;
                 m_TrackingEnabled = true;
                 if (m_Rig != null) m_Rig.gameObject.SetActive(true);
-                Debug.Log("[Pose] 已选择人物，按位置连续匹配；丢失后需重新双击");
+                Debug.Log("[Pose] SelectedPerson，按位置连续匹配；丢失后需重新双击");
             }
             else
             {
@@ -303,7 +303,7 @@ namespace EarthOL.BodyThrow
         {
             if (m_Background == null || !m_Background.backgroundRenderingEnabled || m_Background.material == null)
             {
-                m_Status = "等待 AR 相机画面";
+                m_Status = "Waiting for AR camera";
                 return false;
             }
 
@@ -329,7 +329,7 @@ namespace EarthOL.BodyThrow
                 Debug.Log($"[Pose] 画面采样 {viewWidth}x{viewHeight} -> {width}x{height}，使用 AR 显示变换与等比补边");
                 if (resized)
                 {
-                    ResetTracking("画面方向已变化，请重新双击人物");
+                    ResetTracking("Orientation changed, double-tap the person again");
                     return false;
                 }
             }
@@ -494,7 +494,7 @@ namespace EarthOL.BodyThrow
                 if (m_TorsoValid) m_TorsoSeenTime = Time.realtimeSinceStartup;
             }
             ExpireParts();
-            m_Status = $"已选择人物  头部：{(m_HeadValid ? "可靠" : "待识别")}  躯干：{(m_TorsoValid ? "可靠" : "待识别")}";
+            m_Status = $"SelectedPerson  头部：{(m_HeadValid ? "可靠" : "待识别")}  躯干：{(m_TorsoValid ? "可靠" : "待识别")}";
             if (Time.realtimeSinceStartup >= m_NextDiagnosticLog)
             {
                 Debug.Log($"[Pose] 拟合 head={m_HeadValid} torso={m_TorsoValid}，估计距离={m_Distance:F2}m");
@@ -540,7 +540,7 @@ namespace EarthOL.BodyThrow
             if (m_Rig != null) m_Rig.HideTrackedParts();
         }
 
-        private void OnDisable() => ResetTracking("双击人物选择目标");
+        private void OnDisable() => ResetTracking("Double-tap a person to select");
 
         private void OnGUI()
         {
@@ -551,7 +551,7 @@ namespace EarthOL.BodyThrow
             if (m_Frame != null)
                 GUI.DrawTexture(new Rect(Screen.width - previewWidth - 12f, 12f, previewWidth, previewHeight), m_Frame);
             GUI.Label(new Rect(12f, Screen.height - 115f, Screen.width - 24f, 100f),
-                m_Status + "\n黄点：原始关键点  绿框：人物范围  青线：代理中心", style);
+                m_Status + "\n黄点：原始关键点  绿框：Person范围  青线：代理中心", style);
             if (!m_Raw.IsValid) return;
             Vector2 lower = GuiPoint(m_Raw.screenRect.min);
             Vector2 upper = GuiPoint(m_Raw.screenRect.max);

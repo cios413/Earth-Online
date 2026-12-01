@@ -31,10 +31,10 @@ namespace EarthOL.ARCore
 
         [Header("HUD · 顶部按钮文案与文字色")]
         [SerializeField] Color buttonTextColor = Color.white;
-        [SerializeField] string backButtonText = "返回选择";
-        [SerializeField] string restartButtonText = "重新选择";
-        [SerializeField] string stickerButtonText = "人物\n贴图";
-        [SerializeField] string showcaseButtonText = "老鼠干";
+        [SerializeField] string backButtonText = "Back";
+        [SerializeField] string restartButtonText = "Re-select";
+        [SerializeField] string stickerButtonText = "Person\nSticker";
+        [SerializeField] string showcaseButtonText = "Mouse Dried";
 
         [Header("HUD · 按钮高亮色")]
         [SerializeField] Color buttonNormalColor = new Color(.68f, .75f, .82f);
@@ -42,20 +42,20 @@ namespace EarthOL.ARCore
         [SerializeField] Color showcaseActiveColor = new Color(.36f, .62f, .80f);
 
         [Header("HUD · 展示弹窗文案")]
-        [SerializeField] string exitShowcaseText = "退出展示";
-        [SerializeField] string replaceShowcaseText = "替换背包中的老鼠干";
-        [SerializeField] string deleteShowcaseText = "删除该老鼠干";
+        [SerializeField] string exitShowcaseText = "Exit";
+        [SerializeField] string replaceShowcaseText = "Replace Mouse Dried";
+        [SerializeField] string deleteShowcaseText = "Delete Mouse Dried";
 
         [Header("HUD · 提示/面板")]
         [SerializeField] Color toastBackgroundColor = new Color(0f, 0f, 0f, .6f);
         [SerializeField] Color panelColor = new Color(.055f, .09f, .13f, .98f);
         [SerializeField] Color showcaseDimColor = new Color(.20f, .22f, .24f, .70f);
         [SerializeField] Color detectionTextColor = Color.white;
-        [SerializeField] string skinPickerTitle = "贴图皮肤";
-        [SerializeField] string skinPickerHint = "用于之后生成的贴图";
-        [SerializeField] string skinPickerBackText = "返回形变";
-        [SerializeField] string showcaseSidebarTitle = "老鼠干";
-        [SerializeField] string showcaseSidebarEmptyText = "长按人物以抓取老鼠干";
+        [SerializeField] string skinPickerTitle = "Sticker Skin";
+        [SerializeField] string skinPickerHint = "Sticker to apply later";
+        [SerializeField] string skinPickerBackText = "Back to Deform";
+        [SerializeField] string showcaseSidebarTitle = "Mouse Dried";
+        [SerializeField] string showcaseSidebarEmptyText = "Long-press a person to grab Mouse Dried";
         bool m_ShowcaseSidebarOpen;
         Vector2 m_ShowcaseSidebarScroll;
         Texture2D m_ShowcaseSidebarBackground;
@@ -222,7 +222,7 @@ namespace EarthOL.ARCore
             ui.ReplaceClicked += () =>
             {
                 m_Bootstrap?.ShowcaseController?.PromoteCurrentToLatest();
-                ShowToast("已替换背包中的老鼠干");
+                ShowToast("Replaced Mouse Dried in backpack");
             };
             ui.DeleteClicked += () =>
             {
@@ -409,7 +409,7 @@ namespace EarthOL.ARCore
             if (GUI.Button(replaceRect, replaceShowcaseText, style))
             {
                 m_Bootstrap.ShowcaseController.PromoteCurrentToLatest();
-                ShowToast("已替换背包中的老鼠干");
+                ShowToast("Replaced Mouse Dried in backpack");
             }
             var deleteRect = new Rect((Screen.width - replaceWidth) * .5f, replaceRect.yMax + pad * .5f, replaceWidth, height);
             rects.Add(deleteRect);
@@ -441,10 +441,10 @@ namespace EarthOL.ARCore
             var store = m_Bootstrap != null ? m_Bootstrap.ScreenshotStore : null;
             if (store == null)
             {
-                ShowToast("截图失败");
+                ShowToast("Screenshot failed");
                 return;
             }
-            store.Capture((ok, entry) => ShowToast(ok ? "截图已保存" : "截图失败"));
+            store.Capture((ok, entry) => ShowToast(ok ? "Screenshot saved" : "Screenshot failed"));
         }
 
         void DrawStickerSkinPicker()
@@ -516,7 +516,7 @@ namespace EarthOL.ARCore
                 float textX = icon.xMax + gap;
                 GUI.Label(new Rect(textX, row.y + gap, row.xMax - textX - gap, row.height * .48f), skin.displayName, title);
                 GUI.Label(new Rect(textX, row.y + row.height * .52f, row.xMax - textX - gap, row.height * .40f),
-                    !skin.Available ? "敬请期待" : current ? "已选择" : "选择", hint);
+                    !skin.Available ? "Coming Soon" : current ? "Selected" : "Select", hint);
             }
             GUI.EndScrollView();
             if (selected) return;
@@ -525,7 +525,7 @@ namespace EarthOL.ARCore
             float bottomY = panel.yMax - header - gap;
             float bottomWidth = panel.width - gap * 2f;
             float halfWidth = (bottomWidth - gap) * .5f;
-            if (GUI.Button(new Rect(panel.x + gap, bottomY, halfWidth, header), "清空"))
+            if (GUI.Button(new Rect(panel.x + gap, bottomY, halfWidth, header), "Clear"))
             {
                 m_Bootstrap.CartoonCanvas.ApplySkinToSelected(PersonStickerSkinCatalog.DefaultSkinId);
                 m_Bootstrap.ClickController.ResetInput();
@@ -641,14 +641,14 @@ namespace EarthOL.ARCore
             if (manager == null) { m_Hud?.SetDetectionStatus(string.Empty); return; }
             string state = manager.State switch
             {
-                PersonDetectionState.LoadingModel => "加载模型",
-                PersonDetectionState.WaitingForCamera => "等待相机",
-                PersonDetectionState.SearchingForPeople => "搜索人物",
-                PersonDetectionState.BuildingShowcase => "生成模型",
-                PersonDetectionState.Error => manager.RecoveringFromRuntimeError ? "识别异常，自动重试" : "识别错误",
-                _ => "运行中"
+                PersonDetectionState.LoadingModel => "Loading Model",
+                PersonDetectionState.WaitingForCamera => "Waiting for Camera",
+                PersonDetectionState.SearchingForPeople => "Searching for People",
+                PersonDetectionState.BuildingShowcase => "Building Model",
+                PersonDetectionState.Error => manager.RecoveringFromRuntimeError ? "Detection error, retrying" : "Detection Error",
+                _ => "Running"
             };
-            string text = $"{state}   人物 {manager.TrackedPersonCount}   " +
+            string text = $"{state}   Person {manager.TrackedPersonCount}   " +
                 $"YOLO {manager.MeasuredDetectionFramesPerSecond:F1}/{manager.EffectiveDetectionFramesPerSecond:F1} Hz";
             m_Hud?.SetDetectionStatus(text);
         }

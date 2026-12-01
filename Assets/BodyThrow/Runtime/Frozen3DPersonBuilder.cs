@@ -30,7 +30,7 @@ namespace EarthOL.BodyThrow
             if (!Application.isEditor && (ARSession.state != ARSessionState.SessionTracking || anchorManager == null ||
                 anchorManager.subsystem == null || !anchorManager.subsystem.running))
             {
-                Debug.LogWarning("[FrozenPerson] 等待ARCore空间跟踪后再点击人物。");
+                Debug.LogWarning("[FrozenPerson] WaitingARCore空间跟踪后再点击Person。");
                 return null;
             }
             var pose = snapshot.ToPose();

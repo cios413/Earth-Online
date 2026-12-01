@@ -54,7 +54,7 @@ namespace EarthOL.BodyThrow
         PersonTrackingManager m_Tracking;
         BodyProjectileCatalog m_Catalog;
         ShowcaseEntry m_ShowcaseEntry;
-        string m_ShowcaseName = "老鼠干";
+        string m_ShowcaseName = "Mouse Dried";
         readonly List<ThrownItem> m_Items = new List<ThrownItem>();
         readonly Dictionary<int, PersonSlimeSurface> m_SlimeSurfaces = new Dictionary<int, PersonSlimeSurface>();
         readonly List<int> m_EmptySurfaces = new List<int>();
@@ -103,7 +103,7 @@ namespace EarthOL.BodyThrow
             m_Catalog = catalog;
             m_SlimeTemplate = Resources.Load<Material>("Throwables/PersonSlime");
             if (m_Catalog == null || m_Catalog.entries == null || m_Catalog.entries.Length == 0)
-                Debug.LogError("[3DThrow] 缺少投掷物目录 Assets/Resources/Throwables/Catalog.asset");
+                Debug.LogError("[3DThrow] 缺少Projectile目录 Assets/Resources/Throwables/Catalog.asset");
         }
 
         public void SetInteractionEnabled(bool enabled)
@@ -152,7 +152,7 @@ namespace EarthOL.BodyThrow
         public string GetProjectileName(int index)
         {
             if (TryGetShowcase(index, out _)) return m_ShowcaseName;
-            return TryGetEntry(index, out var entry) ? entry.displayName : "投掷物";
+            return TryGetEntry(index, out var entry) ? entry.displayName : "Projectile";
         }
 
         void Update()

@@ -64,7 +64,7 @@ namespace EarthOL.EditorTools
             float canvasH = canvasW * (2340f / 1080f);
 
             m_Scroll = EditorGUILayout.BeginScrollView(m_Scroll);
-            DrawScreen("战斗 HUD（顶部按钮 / 血条 / 人物框）", canvasW, canvasH, DrawHud);
+            DrawScreen("战斗 HUD（顶部按钮 / 血条 / Person框）", canvasW, canvasH, DrawHud);
             EditorGUILayout.Space();
             DrawScreen("结算弹窗", canvasW, canvasH, DrawResult);
             EditorGUILayout.EndScrollView();
@@ -107,7 +107,7 @@ namespace EarthOL.EditorTools
                 fontSize = Mathf.Max(11, Mathf.RoundToInt(w * 0.022f)),
                 normal = { textColor = m_Overlay.detectionTextColor }
             };
-            GUI.Label(new Rect(pad, top + s * 4f, w - pad * 2f, 26f), "搜索人物   人物 1   YOLO 5.0/5.0 Hz", status);
+            GUI.Label(new Rect(pad, top + s * 4f, w - pad * 2f, 26f), "Searching for People   Person 1   YOLO 5.0/5.0 Hz", status);
 
             // 血条（示意 DrawHealth）
             DrawHealthBar(w, h);
@@ -164,7 +164,7 @@ namespace EarthOL.EditorTools
                 fontSize = Mathf.Max(11, Mathf.RoundToInt(w * 0.022f)),
                 normal = { textColor = m_Combat.healthTextColor }
             };
-            GUI.Label(new Rect(x, y + 24f, barW + labelW + 8f, 24f), "人物 1  62/100", st);
+            GUI.Label(new Rect(x, y + 24f, barW + labelW + 8f, 24f), "Person 1  62/100", st);
         }
 
         void DrawOutline(Rect rect, float thickness, Color color)
@@ -199,7 +199,7 @@ namespace EarthOL.EditorTools
                 wordWrap = true,
                 normal = { textColor = m_Combat.resultTextColor }
             };
-            GUI.Label(new Rect(w * .08f, h * .26f, w * .84f, h * .18f), "人物 1 · 战斗结算\n攻击 12 次  最高连击 5", st);
+            GUI.Label(new Rect(w * .08f, h * .26f, w * .84f, h * .18f), "Person 1 · 战斗结算\n攻击 12 次  最高连击 5", st);
 
             // 截图占位（用 resultPhotoBgColor）
             GUI.color = m_Combat.resultPhotoBgColor;

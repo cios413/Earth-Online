@@ -35,17 +35,17 @@ namespace EarthOL.Deform
         [Tooltip("射线最远距离（米）")]
         [SerializeField] float m_MaxRayDistance = 5f;
 
-        [Tooltip("可被戳的层。默认全部，脚本会自行跳过没有 IPokeTarget 的物体")]
+        [Tooltip("可被戳的层。默认全部，脚本会自行跳过没有 IPokeTarget 的Object")]
         [SerializeField] LayerMask m_RaycastLayers = ~0;
 
         [Header("手感")]
         [Tooltip("手指戳偏了一点也能戳中：宽容半径（米），0 = 只用精确射线")]
         [SerializeField] float m_ForgivenessRadius = 0.008f;
 
-        [Tooltip("按住后滑动手指时，凹陷是否跟着手指在物体表面移动")]
+        [Tooltip("按住后滑动手指时，凹陷是否跟着手指在Object表面移动")]
         [SerializeField] bool m_EnableDrag = true;
 
-        [Tooltip("点在 UI 上时不要穿透到 3D 物体")]
+        [Tooltip("点在 UI 上时不要穿透到 3D Object")]
         [SerializeField] bool m_IgnoreUI = true;
 
         [SerializeField] bool m_LogPokes = false;

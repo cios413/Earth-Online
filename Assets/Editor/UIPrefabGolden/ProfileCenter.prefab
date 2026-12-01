@@ -423,7 +423,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "  \xD7 \u9000\u51FA\u6E38\u620F"
+  m_Text: "  \xD7 Exit Game"
 --- !u!1 &1008145063627042552
 GameObject:
   m_ObjectHideFlags: 0
@@ -731,7 +731,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u9000\u51FA\u767B\u5F55"
+  m_Text: "Log Out"
 --- !u!1 &2185050102078276886
 GameObject:
   m_ObjectHideFlags: 0
@@ -845,7 +845,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5F31"
+  m_Text: "\u5f31"
 --- !u!1 &2875627041546331711
 GameObject:
   m_ObjectHideFlags: 0
@@ -1045,7 +1045,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u4E2D"
+  m_Text: "\u4e2d"
 --- !u!1 &3105784301501180285
 GameObject:
   m_ObjectHideFlags: 0
@@ -1456,7 +1456,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u73A9\u5BB6"
+  m_Text: "Player"
 --- !u!1 &3833683759386166673
 GameObject:
   m_ObjectHideFlags: 0
@@ -1614,7 +1614,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5F3A"
+  m_Text: "\u5f3a"
 --- !u!1 &3975058719044339798
 GameObject:
   m_ObjectHideFlags: 0
@@ -1889,7 +1889,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u6218\u6597\u5F3A\u5EA6"
+  m_Text: "Combat Intensity"
 --- !u!1 &4864913449925038999
 GameObject:
   m_ObjectHideFlags: 0
@@ -2222,7 +2222,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u6682\u65E0\u622A\u56FE\n\u70B9\u51FBAR\u754C\u9762\u53F3\u4E0A\u89D2\u76F8\u673A\u6309\u94AE\u622A\u56FE"
+  m_Text: "\u6682\u65e0\u622a\u56fe\n\u70b9\u51fbAR\u754c\u9762\u53f3\u4e0a\u89d2\u76f8\u673a\u6309\u94ae\u622a\u56fe"
 --- !u!1 &6764979383878945934
 GameObject:
   m_ObjectHideFlags: 0

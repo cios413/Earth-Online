@@ -109,7 +109,7 @@ namespace EarthOL.EditorTools
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
-            Debug.Log("[EarthOL] " + (overwrite ? "已强制重新生成" : "可编辑 uGUI 预制体已就绪（已存在的已跳过，保留你的修改）") + " → " + UIPrefabFolder);
+            Debug.Log("[EarthOL] " + (overwrite ? "已强制重新生成" : "可编辑 uGUI 预制体已Ready（已存在的已跳过，保留你的修改）") + " → " + UIPrefabFolder);
         }
 
         [MenuItem(MenuRoot + "仅导入 UI 图片为 Sprite", false, 20)]
@@ -130,7 +130,7 @@ namespace EarthOL.EditorTools
         [MenuItem(MenuRoot + "预览：截图预览", false, 42)]
         public static void PreviewScreenshotPreview() => OpenPrefabInStage("ScreenshotPreview");
 
-        [MenuItem(MenuRoot + "预览：模式选择", false, 43)]
+        [MenuItem(MenuRoot + "预览：模式Select", false, 43)]
         public static void PreviewModeSelect() => OpenPrefabInStage("ModeSelect");
 
         [MenuItem(MenuRoot + "预览：战斗与自由 HUD（预制体）", false, 45)]

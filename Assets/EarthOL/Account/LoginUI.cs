@@ -35,7 +35,7 @@ namespace EarthOL.Account
             m_LoginButton = AccountUIBuilder.CreateArtworkButton(parent, "LoginButton", "login-confirm");
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_LoginButton.transform, -1640f, 600f, 142f);
 
-            m_RegisterButton = AccountUIBuilder.CreateLinkButton(parent, "RegisterLink", "还没有账号？立即注册", 26);
+            m_RegisterButton = AccountUIBuilder.CreateLinkButton(parent, "RegisterLink", "No account? Register now", 26);
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_RegisterButton.transform, -2015f, 700f, 78f);
         }
 

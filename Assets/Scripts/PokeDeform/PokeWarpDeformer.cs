@@ -3,7 +3,7 @@ using UnityEngine;
 namespace EarthOL.Deform
 {
     /// <summary>
-    /// 让"被识别的物体本身"形变 —— 直接把识别图那张卡片（ImageTarget 自己的平面）变形成可拉伸的软片。
+    /// 让"被识别的Object本身"形变 —— 直接把识别图那张卡片（ImageTarget 自己的平面）变形成可拉伸的软片。
     ///
     /// 做法：在 ImageTarget 物体上生成一张带识别图贴图的高密度平面，
     /// 戳它时按戳点做面内局部拉伸（画面被拉开 / 压皱）+ 轻微向外鼓起，松手弹回。
@@ -149,7 +149,7 @@ namespace EarthOL.Deform
 
             if (logPokes)
             {
-                Debug.Log($"[Warp] {name} 卡片就绪={m_Ready} 尺寸={planeWidth:F3}x{planeHeight:F3}m " +
+                Debug.Log($"[Warp] {name} 卡片Ready={m_Ready} 尺寸={planeWidth:F3}x{planeHeight:F3}m " +
                           $"网格={(m_Mesh != null ? m_Mesh.vertexCount : 0)} 顶点 贴图={(targetTexture != null ? targetTexture.name : "无")} " +
                           $"世界位置={transform.position} 缩放={transform.lossyScale}");
             }

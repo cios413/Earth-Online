@@ -30,21 +30,21 @@ namespace EarthOL.Detect
             return false;
         }
 
-        [Header("扫描")]
-        [Tooltip("每隔多久重新扫一次画面（秒）")]
+        [Header("Scan")]
+        [Tooltip("Rescan interval (seconds)")]
         [SerializeField] private float scanInterval = 1.5f;
 
-        [Tooltip("一次最多列出几个物体")]
+        [Tooltip("Max objects to list")]
         [Range(1, 3)] [SerializeField] private int maxObjects = 3;
 
-        [Tooltip("画面差异阈值，越大越迟钝")]
+        [Tooltip("Frame difference threshold (higher = slower)")]
         [Range(0.05f, 0.5f)] [SerializeField] private float colorThreshold = 0.18f;
 
-        [Header("抓帧")]
+        [Header("Grab Frame")]
         [SerializeField] private int captureWidth = 320;
         [SerializeField] private int captureHeight = 320;
 
-        [Tooltip("抓帧时把自己的 3D 叠加物排除掉（只留摄像头画面），避免污染识别")]
+        [Tooltip("Exclude own 3D overlays when grabbing (camera only) to avoid polluting detection")]
         [SerializeField] private bool isolateOverlays = false;
 
         IObjectDetector detector;
@@ -67,7 +67,7 @@ namespace EarthOL.Detect
         public Transform SelectedAnchor => m_AnchorTransform;
 
         /// <summary>给 HUD 用的状态文本：能一眼看出识别是否在工作。</summary>
-        public string StatusText { get; private set; } = "初始化中…";
+        public string StatusText { get; private set; } = "Initializing...";
 
         /// <summary>最近一次选中的屏幕位置（GUI 坐标），用于画准星。</summary>
         public Vector2 SelectionGuiPoint { get; private set; }
@@ -88,7 +88,7 @@ namespace EarthOL.Detect
 
             if (m_Camera == null)
             {
-                Debug.LogWarning("[Detect] 找不到主相机，物体扫描不可用");
+                Debug.LogWarning("[Detect] 找不到主相机，ObjectScan不可用");
                 enabled = false;
                 return;
             }
@@ -104,7 +104,7 @@ namespace EarthOL.Detect
 
             m_PersonTracking = FindObjectOfType<PersonTrackingManager>();
 
-            Debug.Log($"[Detect] 扫描启动：人=共享人体跟踪 物体={detector.Name}，最多 {maxObjects} 个，间隔 {scanInterval:F1}s");
+            Debug.Log($"[Detect] Scan启动：人=共享人体跟踪 Object={detector.Name}，最多 {maxObjects} 个，间隔 {scanInterval:F1}s");
         }
 
         void OnDestroy()
@@ -179,9 +179,9 @@ namespace EarthOL.Detect
             }
 
             string personState;
-            if (m_PersonTracking == null) personState = "未找到共享跟踪";
-            else if (m_PersonTracking.Count > 0) personState = "就绪";
-            else personState = "等待";
+            if (m_PersonTracking == null) personState = "Shared tracking not found";
+            else if (m_PersonTracking.Count > 0) personState = "Ready";
+            else personState = "Waiting";
 
             StatusText = $"人检测：{personState}　检出人：{persons.Length}　耗时：{watch.ElapsedMilliseconds}ms　" +
                          $"选中：{(HasSelection ? "已选中" : "未选中")}";
@@ -204,7 +204,7 @@ namespace EarthOL.Detect
                 if (result.Count >= maxResults) break;
                 result.Add(new DetectedObject
                 {
-                    label = "人",
+                    label = "person",
                     rect = person.screenRect,
                     confidence = person.trackingConfidence
                 });
@@ -280,7 +280,7 @@ namespace EarthOL.Detect
 
             SelectionGuiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
 
-            Debug.Log($"[Detect] 选中物体：代理体 {size:F3}m（画面占比 {fraction:F2}），位置 {point}");
+            Debug.Log($"[Detect] 选中Object：代理体 {size:F3}m（画面占比 {fraction:F2}），位置 {point}");
 
             if (EarthOL.ModeOverlay.Instance != null)
                 EarthOL.ModeOverlay.Instance.Apply(EarthOL.ModeOverlay.Current);
@@ -422,7 +422,7 @@ namespace EarthOL.Detect
             m_AnchorTransform.localScale = Vector3.one * Mathf.Max(0.02f, size);
         }
 
-        /// <summary>从点击点向外扩张，估计那块"物体"占画面多大比例（0.10~0.60）。</summary>
+        /// <summary>从点击点向外扩张，估计那块"Object"占画面多大比例（0.10~0.60）。</summary>
         float EstimateExtent(Vector2 screenPosition)
         {
             if (m_Pixels == null || m_Pixels.Length == 0) return 0.28f;
@@ -551,7 +551,7 @@ namespace EarthOL.Detect
             GUI.color = previous;
         }
 
-        [ContextMenu("测试：选中第一个候选")]
+        [ContextMenu("Test: select first candidate")]
         public void TestSelectFirst()
         {
             if (m_Detections.Length > 0) SelectObject(0);

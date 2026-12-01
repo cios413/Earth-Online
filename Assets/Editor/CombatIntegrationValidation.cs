@@ -29,7 +29,7 @@ namespace EarthOL.EditorTools
             var attack = ScriptableObject.CreateInstance<AttackDefinition>();
             try
             {
-                attack.Configure("press", "按压", "", "次", 10f, AttackType.BarehandPress);
+                attack.Configure("press", "Press", "", "hits", 10f, AttackType.BarehandPress);
                 var left = new CombatRound(1, 11, 120f);
                 var right = new CombatRound(2, 12, 120f);
                 var hit = new PersonInteractionHit(1,"press",Vector2.one*.5f,1,11);
@@ -42,7 +42,7 @@ namespace EarthOL.EditorTools
                 Check(left.ComboCount==0 && left.BestCombo==2,"Combo timeout resets the active combo, retaining round statistics");
                 var replacement = new CombatRound(1,13,60);
                 Check(!replacement.TryApply(hit,attack,combo,damage,6f,1f,out _),"Old round token is rejected after restart");
-                attack.Configure("press","按压","","次",500f,AttackType.BarehandPress);
+                attack.Configure("press","Press","","hits",500f,AttackType.BarehandPress);
                 Check(replacement.TryApply(new PersonInteractionHit(1,"press",Vector2.zero,3,13),attack,combo,damage,7f,1f,out var final) &&
                     replacement.Defeated && final.AppliedDamage==60f && final.FinalDamage==500f,"Lethal damage clamps applied damage and defeats only once");
                 Check(!replacement.TryApply(new PersonInteractionHit(1,"press",Vector2.zero,4,13),attack,combo,damage,8f,1f,out _),"Defeated round cannot accept another hit");

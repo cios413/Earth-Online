@@ -22,7 +22,7 @@ namespace EarthOL.Profile
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[MediaStore] 保存失败：" + exception.Message);
+                Debug.LogWarning("[MediaStore] Save failed：" + exception.Message);
                 return false;
             }
 #endif

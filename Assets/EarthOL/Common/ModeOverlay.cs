@@ -8,7 +8,7 @@ namespace EarthOL
     /// <summary>
     /// 两种可选功能的切换器 + 全局输入路由（运行时自动创建，不需要改场景）。
     ///
-    ///   · 形变模式 Deform：戳"选中的物体"让它形变（没选中时戳识别图卡片）
+    ///   · 形变模式 Deform：戳"选中的Object"让它形变（没选中时戳识别图卡片）
     ///   · 投掷模式 Throw ：切换到独立的 AR Foundation 人体代理场景
     ///
     /// 画面里点物体即可选中（由 ObjectScanner 负责检测与绘制标记）。
@@ -73,7 +73,7 @@ namespace EarthOL
 
             Apply(mode);
 
-            Debug.Log("[Mode] 已启动：默认形变模式；画面里的白框是自动识别到的物体，点它即可选中");
+            Debug.Log("[Mode] 已启动：默认形变模式；画面里的白框是自动识别到的Object，点它即可选中");
         }
 
         void Update()
@@ -108,7 +108,7 @@ namespace EarthOL
             for (int i = 0; i < pokeInputs.Length; i++)
                 if (pokeInputs[i] != null) pokeInputs[i].enabled = deform;
 
-            // 识别图卡片：只有在"没选中物体"时才作为形变目标
+            // 识别图卡片：只有在"没选中Object"时才作为形变目标
             for (int i = 0; i < cardDeformers.Length; i++)
             {
                 if (cardDeformers[i] == null) continue;
@@ -149,7 +149,7 @@ namespace EarthOL
             if (GUI.Button(deformRect, "① 形变模式", style)) Apply(GameMode.Deform);
 
             GUI.backgroundColor = mode == GameMode.Throw ? new Color(0.2f, 0.9f, 0.5f) : Color.white;
-            if (GUI.Button(throwRect, "② 投掷模式", style)) Apply(GameMode.Throw);
+            if (GUI.Button(throwRect, "② Throw模式", style)) Apply(GameMode.Throw);
 
             GUI.backgroundColor = previous;
 
@@ -157,8 +157,8 @@ namespace EarthOL
             bool hasSelection = scaffold != null && scaffold.SelectedAnchor != null;
 
             string hint;
-            if (!hasSelection) hint = "先点画面里的物体选中它";
-            else hint = mode == GameMode.Deform ? "戳选中的物体 → 形变" : "点选中的物体 → 发射";
+            if (!hasSelection) hint = "先点画面里的Object选中它";
+            else hint = mode == GameMode.Deform ? "戳选中的Object → 形变" : "点选中的Object → 发射";
 
             var hintStyle = new GUIStyle(GUI.skin.label) { fontSize = Mathf.RoundToInt(height * 0.28f) };
             GUI.Label(new Rect(pad, throwRect.yMax + pad, Screen.width - pad * 2f, height), hint, hintStyle);

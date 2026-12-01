@@ -73,12 +73,12 @@ namespace EarthOL.Combat
             try
             {
                 image = ScreenCapture.CaptureScreenshotAsTexture();
-                if (image == null) throw new InvalidOperationException("屏幕截图未返回图像。");
+                if (image == null) throw new InvalidOperationException("Screen capture returned no image.");
             }
             catch (Exception error)
             {
                 snapshot.State = CombatSnapshotState.Failed; snapshot.Error = error.Message;
-                Debug.LogWarning("[CombatSnapshot] 截图失败："+error.Message);
+                Debug.LogWarning("[CombatSnapshot] Screenshot failed："+error.Message);
             }
             EarthOL.Profile.GameScreenshotStore.HideUiForCapture = false;
             if (image != null) CompleteCapture(snapshot,image);
@@ -102,7 +102,7 @@ namespace EarthOL.Combat
             catch (Exception error)
             {
                 snapshot.Error = error.Message;
-                Debug.LogWarning("[CombatSnapshot] 图片已截取，但保存失败："+error.Message);
+                Debug.LogWarning("[CombatSnapshot] 图片已截取，但Save failed："+error.Message);
             }
             snapshot.State = CombatSnapshotState.Captured;
             GameScreenshots?.AddImage(image);

@@ -39,14 +39,14 @@ namespace EarthOL.ARCore
             m_Background.color = new Color(0f, 0f, 0f, .6f);
             m_Background.raycastTarget = false;
 
-            m_ExitButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "ExitButton", "退出展示", 30);
+            m_ExitButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "ExitButton", "Exit", 30);
             if (m_ExitButton.targetGraphic is Image exitBg) exitBg.color = Accent;
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_ExitButton.transform, -1660f, 420f, 90f);
 
-            m_ReplaceButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "ReplaceButton", "替换背包中的老鼠干", 28);
+            m_ReplaceButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "ReplaceButton", "Replace Mouse Dried", 28);
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_ReplaceButton.transform, -1770f, 720f, 90f);
 
-            m_DeleteButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "DeleteButton", "删除该老鼠干", 28);
+            m_DeleteButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "DeleteButton", "Delete Mouse Dried", 28);
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_DeleteButton.transform, -1880f, 720f, 90f);
 
             m_Canvas.gameObject.SetActive(true);

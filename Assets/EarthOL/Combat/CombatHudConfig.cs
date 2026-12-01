@@ -20,7 +20,7 @@ namespace EarthOL.Combat
         [Range(100f, 600f)] public float healthBarMinWidth = 140f;
         [Range(0.2f, 0.7f)] public float healthBarMaxWidthRatio = .40f;
 
-        [Header("人物框与命中反馈")]
+        [Header("Person框与命中反馈")]
         public Color personBoxColor = new Color(.35f, .78f, .72f, .9f);
         [Range(1f, 8f)] public float personBoxThickness = 3f;
         public Color feedbackNormalColor = Color.white;
@@ -33,6 +33,6 @@ namespace EarthOL.Combat
         public Color resultTextColor = new Color(.984f, .961f, .910f, 1f);
         public Color resultButtonColor = new Color(.906f, .216f, .369f, 1f);
         public Color resultPhotoBgColor = new Color(.07f, .08f, .10f, 1f);
-        public string resultButtonText = "重新选择";
+        public string resultButtonText = "Re-select";
     }
 }

@@ -17,7 +17,7 @@ namespace EarthOL.Deform
             var inputs = Object.FindObjectsOfType<PokeInput>(true);
 
             Debug.Log($"[Diag] 场景='{scene.name}' 路径='{scene.path}' 索引={scene.buildIndex} " +
-                      $"根物体={scene.rootCount} PokeDeformer={deformers.Length} PokeInput={inputs.Length}");
+                      $"根Object={scene.rootCount} PokeDeformer={deformers.Length} PokeInput={inputs.Length}");
 
             foreach (var go in scene.GetRootGameObjects())
             {

@@ -11,7 +11,7 @@ namespace EarthOL.Combat
         [SerializeField] string attackId;
         [SerializeField] string displayName;
         [SerializeField] string itemName;
-        [SerializeField] string countUnit = "次";
+        [SerializeField] string countUnit = "hits";
         [SerializeField, Min(0f)] float damage = 10f;
         [SerializeField] AttackType attackType;
         public string AttackId => attackId;

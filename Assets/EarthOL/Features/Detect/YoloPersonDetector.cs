@@ -42,7 +42,7 @@ namespace EarthOL.Detect
             m_Model = ModelLoader.Load(modelAsset);
             m_Worker = EarthOL.BodyThrow.BodyPoseDetector.CreateInferenceWorker(m_Model);
 
-            Debug.Log($"[Yolo] 人检测模型就绪：{m_Worker.GetType().Name}，输入 {InputSize}");
+            Debug.Log($"[Yolo] 人检测模型Ready：{m_Worker.GetType().Name}，输入 {InputSize}");
             yield return null;
         }
 
@@ -164,7 +164,7 @@ namespace EarthOL.Detect
             {
                 result[i] = new DetectedObject
                 {
-                    label = "人",
+                    label = "person",
                     rect = m_Boxes[kept[i]],
                     confidence = m_Scores[kept[i]]
                 };

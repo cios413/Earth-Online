@@ -52,7 +52,7 @@ namespace EarthOL.BodyThrow
                 return count;
             }
         }
-        public string SelectedProjectileName => TryGetEntry(m_SelectedProjectile, out var entry) ? entry.displayName : "投掷物";
+        public string SelectedProjectileName => TryGetEntry(m_SelectedProjectile, out var entry) ? entry.displayName : "Projectile";
 
         public void Configure(Camera camera, PersonTrackingManager tracking, BodyProjectileCatalog catalog)
         {
@@ -61,7 +61,7 @@ namespace EarthOL.BodyThrow
             m_Catalog = catalog;
             CreateCanvas();
             if (m_Catalog == null || m_Catalog.entries == null || m_Catalog.entries.Length == 0)
-                Debug.LogError("[2DThrow] 缺少投掷物缩略图目录 Assets/Resources/Throwables/Catalog.asset");
+                Debug.LogError("[2DThrow] 缺少Projectile缩略图目录 Assets/Resources/Throwables/Catalog.asset");
         }
 
         public void SetInteractionEnabled(bool enabled)

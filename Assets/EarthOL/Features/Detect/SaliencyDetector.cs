@@ -6,7 +6,7 @@ namespace EarthOL.Detect
     /// 不依赖任何模型的"明显目标"检测器：把画面缩到 16×12 的格子，用画面边缘的主色调当作背景，
     /// 找出和背景差异明显、又成片连通的区域，按面积取最大的几个。
     ///
-    /// 它不是语义识别（分辨不出"杯子/书"），但足以支撑"自动发现画面里的独立物体 → 点选"这个流程，
+    /// 它不是语义识别（分辨不出"杯子/书"），但足以支撑"自动发现画面里的独立Object → 点选"这个流程，
     /// 并且完全离线、零模型、几乎不耗性能。等有了 .onnx 模型，换成 YoloDetector 即可。
     /// </summary>
     public sealed class SaliencyDetector : IObjectDetector
@@ -18,7 +18,7 @@ namespace EarthOL.Detect
         readonly bool[] m_Cells = new bool[GridX * GridY];
         readonly bool[] m_Visited = new bool[GridX * GridY];
 
-        public string Name => "显著性检测（无模型）";
+        public string Name => "Saliency Detection (no model)";
 
         public SaliencyDetector(float colorThreshold = 0.18f)
         {
@@ -76,7 +76,7 @@ namespace EarthOL.Detect
             for (int i = 0; i < count; i++)
             {
                 var item = results[i];
-                item.label = "物体 " + (i + 1);
+                item.label = "Object " + (i + 1);
                 output[i] = item;
             }
 

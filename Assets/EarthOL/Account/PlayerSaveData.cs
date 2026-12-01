@@ -43,7 +43,7 @@ namespace EarthOL.Account
             var data = new PlayerSaveData
             {
                 schemaVersion = CurrentSchemaVersion,
-                playerName = string.IsNullOrEmpty(playerName) ? "玩家" : playerName,
+                playerName = string.IsNullOrEmpty(playerName) ? "Player" : playerName,
                 health = 100f,
                 level = 1,
                 inventory = new List<string>(),

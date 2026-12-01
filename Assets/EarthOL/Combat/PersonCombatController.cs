@@ -53,7 +53,7 @@ namespace EarthOL.Combat
         [SerializeField, Range(100f, 600f)] float healthBarMinWidth = 140f;
         [SerializeField, Range(0.2f, 0.7f)] float healthBarMaxWidthRatio = .40f;
 
-        [Header("战斗 HUD · 人物框与命中反馈")]
+        [Header("战斗 HUD · Person框与命中反馈")]
         [SerializeField] Color personBoxColor = new Color(.35f, .78f, .72f, .9f);
         [SerializeField, Range(1f, 8f)] float personBoxThickness = 3f;
         [SerializeField] Color feedbackNormalColor = Color.white;
@@ -66,7 +66,7 @@ namespace EarthOL.Combat
         [SerializeField] Color resultTextColor = new Color(.984f, .961f, .910f, 1f);
         [SerializeField] Color resultButtonColor = new Color(.906f, .216f, .369f, 1f);
         [SerializeField] Color resultPhotoBgColor = new Color(.07f, .08f, .10f, 1f);
-        [SerializeField] string resultButtonText = "重新选择";
+        [SerializeField] string resultButtonText = "Re-select";
 
         void EnsureArtwork()
         {
@@ -131,16 +131,16 @@ namespace EarthOL.Combat
             m_Config = Resources.Load<CombatConfig>("Combat/CombatConfig");
             m_Combo = m_Config != null && m_Config.comboConfig != null ? m_Config.comboConfig : Own<ComboConfig>();
             m_Damage = m_Config != null && m_Config.attackDamageConfig != null ? m_Config.attackDamageConfig : Own<AttackDamageConfig>();
-            Register("press", "按压", "", 10f);
-            Register("swipe", "挥扫", "", 8f);
+            Register("press", "Press", "", 10f);
+            Register("swipe", "Swipe", "", 8f);
             if (m_Catalog != null && m_Catalog.entries != null)
                 foreach (var entry in m_Catalog.entries)
                     if (entry != null && !string.IsNullOrEmpty(entry.key))
                     {
                         float damage = entry.key == "Brain" ? 25f : entry.key == "Arrow" ? 20f : entry.key == "StickyHand" ? 15f : 10f;
-                        Register(entry.key, "投掷", entry.displayName, damage);
+                        Register(entry.key, "Throw", entry.displayName, damage);
                     }
-            Register("ShowcaseModel", "投掷", "老鼠干", 10f);
+            Register("ShowcaseModel", "Throw", "Mouse Dried", 10f);
             if (m_Config != null && m_Config.attacks != null)
                 foreach (var attack in m_Config.attacks)
                     if (attack != null && !string.IsNullOrEmpty(attack.AttackId)) m_Attacks[attack.AttackId] = attack;
@@ -154,7 +154,7 @@ namespace EarthOL.Combat
         void Register(string id, string verb, string item, float damage)
         {
             var attack = Own<AttackDefinition>();
-            attack.Configure(id, verb, item, "次", damage, AttackDefinition.InferAttackType(id));
+            attack.Configure(id, verb, item, "hits", damage, AttackDefinition.InferAttackType(id));
             m_Attacks[id] = attack;
         }
 
@@ -269,7 +269,7 @@ namespace EarthOL.Combat
             if (outcome.Critical) PlayCriticalHaptic();
             m_FeedbackPoint = hit.viewportPoint;
             m_FeedbackColor = outcome.Critical ? feedbackCriticalColor : feedbackNormalColor;
-            m_Feedback = (outcome.Critical ? "暴击 " : "") + "−" + outcome.AppliedDamage.ToString("0.#") +
+            m_Feedback = (outcome.Critical ? "Crit " : "") + "−" + outcome.AppliedDamage.ToString("0.#") +
                 "   COMBO " + outcome.ComboCount + "  ×" + outcome.ComboMultiplier.ToString("0.00") +
                 (outcome.Milestone ? " !" : "");
             m_FeedbackUntil = Time.unscaledTime + 1.1f;
@@ -588,7 +588,7 @@ namespace EarthOL.Combat
             GUI.color = old;
             text.normal.textColor = healthTextColor;
             GUI.Label(new Rect(labelRect.x, labelRect.yMax + 2f, width + labelWidth + 8f, 26f),
-                "人物 " + round.PersonId + "  " + round.CurrentHealth.ToString("0") + "/" + round.MaxHealth.ToString("0"), text);
+                "Person " + round.PersonId + "  " + round.CurrentHealth.ToString("0") + "/" + round.MaxHealth.ToString("0"), text);
             text.normal.textColor = Color.white;
         }
 

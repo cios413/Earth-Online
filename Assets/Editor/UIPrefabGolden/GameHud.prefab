@@ -153,7 +153,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u91CD\u65B0\u9009\u62E9"
+  m_Text: "Re-select"
 --- !u!1 &2173036219114874498
 GameObject:
   m_ObjectHideFlags: 0
@@ -534,7 +534,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u8FD4\u56DE\u9009\u62E9"
+  m_Text: "Back"
 --- !u!1 &3307177242837568916
 GameObject:
   m_ObjectHideFlags: 0
@@ -991,7 +991,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u8001\u9F20\u5E72"
+  m_Text: "Mouse Dried"
 --- !u!1 &5351780125680644054
 GameObject:
   m_ObjectHideFlags: 0

@@ -182,7 +182,7 @@ namespace EarthOL.BodyThrow
                 GUI.DrawTexture(new Rect(rect.x, rect.yMax-2f, rect.width, 2f), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(rect.x, rect.y, 2f, rect.height), Texture2D.whiteTexture);
                 GUI.DrawTexture(new Rect(rect.xMax-2f, rect.y, 2f, rect.height), Texture2D.whiteTexture);
-                GUI.Label(new Rect(rect.x, rect.y-25f, 220f,25f), "人物 " + person.personId + (m_Selected.Contains(person.personId) ? " · 已选择" : " · 点击"));
+                GUI.Label(new Rect(rect.x, rect.y-25f, 220f,25f), "Person " + person.personId + (m_Selected.Contains(person.personId) ? " - Selected" : " - Tap"));
             }
             GUI.color = old;
         }

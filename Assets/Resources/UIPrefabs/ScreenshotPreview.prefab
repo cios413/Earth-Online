@@ -78,7 +78,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u786E\u8BA4\u5220\u9664"
+  m_Text: "Confirm Delete"
 --- !u!1 &1089007017083464860
 GameObject:
   m_ObjectHideFlags: 0
@@ -613,7 +613,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u53D6\u6D88"
+  m_Text: "Cancel"
 --- !u!1 &4311507433035580384
 GameObject:
   m_ObjectHideFlags: 0
@@ -1069,7 +1069,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u786E\u5B9A\u5220\u9664\u8FD9\u5F20\u622A\u56FE\u5417\uFF1F"
+  m_Text: "Delete this screenshot?"
 --- !u!1 &5012783008846512783
 GameObject:
   m_ObjectHideFlags: 0

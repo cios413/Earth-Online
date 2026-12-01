@@ -698,7 +698,7 @@ namespace EarthOL.BodyThrow
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[PersonShowcase] 人物照片捕获失败：" + exception.Message);
+                Debug.LogWarning("[PersonShowcase] Person照片捕获失败：" + exception.Message);
                 if (photo != null) Destroy(photo);
                 photo = null;
                 return false;

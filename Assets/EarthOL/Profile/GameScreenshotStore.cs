@@ -100,7 +100,7 @@ namespace EarthOL.Profile
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Screenshot] 添加截图失败：" + exception.Message);
+                Debug.LogWarning("[Screenshot] 添加Screenshot failed：" + exception.Message);
                 return null;
             }
         }
@@ -114,7 +114,7 @@ namespace EarthOL.Profile
             try
             {
                 full = ScreenCapture.CaptureScreenshotAsTexture();
-                if (full == null) throw new InvalidOperationException("屏幕截图未返回图像。");
+                if (full == null) throw new InvalidOperationException("Screen capture returned no image.");
 
                 string id = DateTime.UtcNow.Ticks.ToString();
                 File.WriteAllBytes(FullPath(id), full.EncodeToPNG());
@@ -130,7 +130,7 @@ namespace EarthOL.Profile
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Screenshot] 截图失败：" + exception.Message);
+                Debug.LogWarning("[Screenshot] Screenshot failed：" + exception.Message);
                 completed?.Invoke(false, null);
             }
             finally
@@ -157,7 +157,7 @@ namespace EarthOL.Profile
             string path = FullPath(entry.id);
             if (!File.Exists(path)) return null;
             try { return File.ReadAllBytes(path); }
-            catch (Exception exception) { Debug.LogWarning("[Screenshot] 读取截图失败：" + exception.Message); return null; }
+            catch (Exception exception) { Debug.LogWarning("[Screenshot] 读取Screenshot failed：" + exception.Message); return null; }
         }
 
         public bool Delete(ScreenshotEntry entry)
@@ -170,7 +170,7 @@ namespace EarthOL.Profile
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Screenshot] 删除截图文件失败：" + exception.Message);
+                Debug.LogWarning("[Screenshot] Delete Screenshot文件失败：" + exception.Message);
                 return false;
             }
             m_Index.entries.RemoveAll(item => item != null && item.id == entry.id);

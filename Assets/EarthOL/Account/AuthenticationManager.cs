@@ -59,7 +59,7 @@ namespace EarthOL.Account
         public async Task<AutoLoginResult> TryAutoLoginAsync()
         {
             if (!IsInitialized)
-                return AutoLoginResult.Failed("服务尚未初始化。");
+                return AutoLoginResult.Failed("Service not initialized.");
 
             try
             {
@@ -169,24 +169,24 @@ namespace EarthOL.Account
 
         public static (bool ok, string message) ValidateUsername(string username)
         {
-            if (string.IsNullOrEmpty(username)) return (false, "请输入用户名。");
+            if (string.IsNullOrEmpty(username)) return (false, "Please enter a username.");
             if (username.Length < UsernameMinLength || username.Length > UsernameMaxLength)
-                return (false, $"用户名长度需为 {UsernameMinLength}-{UsernameMaxLength} 个字符。");
+                return (false, $"Username must be {UsernameMinLength}-{UsernameMaxLength} characters.");
             foreach (var ch in username)
             {
                 bool valid = (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
                              (ch >= '0' && ch <= '9') || ch == '-' || ch == '_' || ch == '.';
                 if (!valid)
-                    return (false, "用户名只能包含字母、数字以及 - _ .");
+                    return (false, "Username can only contain letters, digits, and - _ .");
             }
             return (true, string.Empty);
         }
 
         public static (bool ok, string message) ValidatePassword(string password)
         {
-            if (string.IsNullOrEmpty(password)) return (false, "请输入密码。");
+            if (string.IsNullOrEmpty(password)) return (false, "Please enter a password.");
             if (password.Length < PasswordMinLength || password.Length > PasswordMaxLength)
-                return (false, $"密码长度需为 {PasswordMinLength}-{PasswordMaxLength} 个字符。");
+                return (false, $"Password must be {PasswordMinLength}-{PasswordMaxLength} characters.");
 
             bool hasUpper = false, hasLower = false, hasDigit = false, hasSymbol = false;
             foreach (var ch in password)
@@ -198,7 +198,7 @@ namespace EarthOL.Account
             }
 
             if (!hasUpper || !hasLower || !hasDigit || !hasSymbol)
-                return (false, "密码需包含大写字母、小写字母、数字和符号。");
+                return (false, "Password must include uppercase, lowercase, digits, and symbols.");
             return (true, string.Empty);
         }
 
@@ -209,50 +209,50 @@ namespace EarthOL.Account
             if (code == CommonErrorCodes.TransportError ||
                 code == CommonErrorCodes.ServiceUnavailable ||
                 code == CommonErrorCodes.Timeout)
-                return "网络异常，请检查网络后重试。";
+                return "Network error, please check your connection and retry.";
 
             if (code == CommonErrorCodes.TooManyRequests)
-                return "操作过于频繁，请稍后再试。";
+                return "Too many requests, please try again later.";
 
             if (code == CommonErrorCodes.Forbidden || code == CommonErrorCodes.ProjectPolicyAccessDenied)
-                return "当前工程无权访问该服务，请联系管理员。";
+                return "This project is not authorized to access the service. Contact an administrator.";
 
             if (isSignUp)
             {
                 if (code == AuthenticationErrorCodes.AccountAlreadyLinked || code == CommonErrorCodes.Conflict)
-                    return "该用户名已被注册，请更换用户名。";
+                    return "This username is already registered.";
                 if (code == AuthenticationErrorCodes.InvalidParameters)
-                    return "用户名或密码格式不符合要求。";
+                    return "Invalid username or password format.";
             }
 
             if (code == AuthenticationErrorCodes.InvalidParameters ||
                 code == CommonErrorCodes.InvalidToken ||
                 code == CommonErrorCodes.InvalidRequest ||
                 code == CommonErrorCodes.NotFound)
-                return "登录失败：该账号不存在或密码错误，请重新登录。";
+                return "Login failed: account does not exist or wrong password.";
 
             if (code == AuthenticationErrorCodes.BannedUser)
-                return "该账号已被封禁。";
+                return "This account is banned.";
 
             if (code == AuthenticationErrorCodes.ClientInvalidUserState)
-                return "当前登录状态异常，请重试。";
+                return "Login state is invalid, please retry.";
 
-            return isSignUp ? "注册失败，请稍后重试。" : "登录失败，请稍后重试。";
+            return isSignUp ? "Registration failed, please try again later." : "Login failed, please try again later.";
         }
 
         /// <summary>把 Unity Services 初始化阶段的异常翻译成清晰的中文提示。</summary>
         public static string ToInitializationError(Exception exception)
         {
             if (exception is ServicesInitializationException)
-                return "初始化失败：工程未正确关联 Unity 云项目，或服务配置无效。";
+                return "Initialization failed: project is not linked to Unity cloud, or service config is invalid.";
 
             if (exception is RequestFailedException failed &&
                 (failed.ErrorCode == CommonErrorCodes.TransportError ||
                  failed.ErrorCode == CommonErrorCodes.ServiceUnavailable ||
                  failed.ErrorCode == CommonErrorCodes.Timeout))
-                return "初始化失败：网络异常，无法连接 Unity 服务，请检查网络后重试。";
+                return "Initialization failed: network error connecting to Unity services.";
 
-            return "初始化失败，请稍后重试。";
+            return "Initialization failed, please try again later.";
         }
 
         /// <summary>把自动登录恢复失败翻译成友好提示（不暴露原始 SDK 错误）。</summary>
@@ -263,14 +263,14 @@ namespace EarthOL.Account
             if (code == CommonErrorCodes.TransportError ||
                 code == CommonErrorCodes.ServiceUnavailable ||
                 code == CommonErrorCodes.Timeout)
-                return "网络异常，自动登录失败，请检查网络后重新登录。";
+                return "Network error, auto-login failed. Check your connection and log in again.";
 
             if (code == AuthenticationErrorCodes.InvalidSessionToken ||
                 code == CommonErrorCodes.InvalidToken ||
                 code == CommonErrorCodes.TokenExpired)
-                return "登录会话已失效，请重新登录。";
+                return "Session expired, please log in again.";
 
-            return "自动登录失败，请重新登录。";
+            return "Auto-login failed, please log in again.";
         }
     }
 

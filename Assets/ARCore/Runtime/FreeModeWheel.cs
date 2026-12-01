@@ -225,11 +225,11 @@ namespace EarthOL.ARCore
             title.fontSize = Mathf.Max(12, Mathf.RoundToInt(24f * scale));
             title.normal.textColor = new Color(.60f, .72f, .81f);
             GUI.Label(new Rect(0, Screen.height - layout.height * 150f / 2732f + layout.OffsetY, Screen.width, 60f * scale),
-                !m_Bootstrap.DetectionManager.DetectionEnabled ? "开始识别后可投掷" : "左右滑动选物 · 点击人物投掷 · 下推收起", title);
+                !m_Bootstrap.DetectionManager.DetectionEnabled ? "Throw after detection starts" : "Swipe to select · Tap person to throw · Push down to collapse", title);
             if (m_Bootstrap.CombatController != null && m_Bootstrap.CombatController.CanHoldSelectedItem)
             {
                 GUI.Label(new Rect(0, Screen.height - layout.height * 150f / 2732f + layout.OffsetY + 54f * scale, Screen.width, 48f * scale),
-                    "可以长按将道具拖出以拍打对象", title);
+                    "Long-press to drag a prop and smack objects", title);
             }
             DrawHandle();
             if (m_Bootstrap.CombatController != null && m_Bootstrap.CombatController.IsSelecting)
@@ -243,7 +243,7 @@ namespace EarthOL.ARCore
                     fontSize = Mathf.Max(26, Mathf.RoundToInt(46f * expanded.Scale)),
                     normal = { textColor = new Color(1f, .94f, .62f) }
                 };
-                GUI.Label(new Rect(0f, hintY, Screen.width, 72f), "双击以选中目标", hint);
+                GUI.Label(new Rect(0f, hintY, Screen.width, 72f), "Double-tap to select target", hint);
             }
         }
 

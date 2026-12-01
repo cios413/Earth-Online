@@ -49,15 +49,15 @@ namespace EarthOL.ARCore
             const float cardTop = 936f;
             const float half = gap * .5f + cardWidth * .5f;
 
-            m_CombatButton = BuildCard(root, "CombatCard", "战斗模式", "icon-ship", out m_CombatIcon);
+            m_CombatButton = BuildCard(root, "CombatCard", "Combat", "icon-ship", out m_CombatIcon);
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_CombatButton.transform, -cardTop, cardWidth, cardHeight);
             ((RectTransform)m_CombatButton.transform).anchoredPosition = new Vector2(-half, -cardTop);
 
-            m_FreeButton = BuildCard(root, "FreeCard", "自由模式", "icon-earth", out m_FreeIcon);
+            m_FreeButton = BuildCard(root, "FreeCard", "Free", "icon-earth", out m_FreeIcon);
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_FreeButton.transform, -cardTop, cardWidth, cardHeight);
             ((RectTransform)m_FreeButton.transform).anchoredPosition = new Vector2(half, -cardTop);
 
-            m_Subtitle = EarthOL.Account.AccountUIBuilder.CreateText(root, "Subtitle", "选择你的玩法", 40, Cream, TextAnchor.MiddleCenter);
+            m_Subtitle = EarthOL.Account.AccountUIBuilder.CreateText(root, "Subtitle", "Choose a Mode", 40, Cream, TextAnchor.MiddleCenter);
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_Subtitle.transform, -1650f, 1080f, 70f);
 
             BuildProfileButton(root);
@@ -113,7 +113,7 @@ namespace EarthOL.ARCore
 
         public void SetInitializing(bool initializing)
         {
-            if (m_Subtitle != null) m_Subtitle.text = initializing ? "正在准备相机与人物识别…" : "选择你的玩法";
+            if (m_Subtitle != null) m_Subtitle.text = initializing ? "Preparing camera and person detection..." : "Choose a Mode";
             if (m_CombatButton != null) m_CombatButton.interactable = !initializing;
             if (m_FreeButton != null) m_FreeButton.interactable = !initializing;
         }

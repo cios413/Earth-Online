@@ -24,7 +24,7 @@ namespace EarthOL.Account
 
         public string DisplayName => Current != null && !string.IsNullOrEmpty(Current.playerName)
             ? Current.playerName
-            : "玩家";
+            : "Player";
 
         public event Action<PlayerSaveData> DataLoaded;
         public event Action<PlayerSaveData> DataChanged;
@@ -84,7 +84,7 @@ namespace EarthOL.Account
             {
                 // 保存失败时不丢弃内存中的有效数据，等待下一次保存时机重试；
                 // 云端仍保留上一次的有效存档，不会被覆盖。
-                Debug.LogWarning("[Account] 存档保存失败，已保留本地待保存数据。");
+                Debug.LogWarning("[Account] 存档Save failed，已保留本地待保存数据。");
             }
             return ok;
         }
@@ -150,7 +150,7 @@ namespace EarthOL.Account
             if (data.inventory == null) data.inventory = new List<string>();
             if (data.collection == null) data.collection = new List<string>();
             if (data.schemaVersion <= 0) data.schemaVersion = PlayerSaveData.CurrentSchemaVersion;
-            if (string.IsNullOrEmpty(data.playerName)) data.playerName = "玩家";
+            if (string.IsNullOrEmpty(data.playerName)) data.playerName = "Player";
 
             // 未来版本迁移示例：
             // if (data.schemaVersion < 2) { ...; data.schemaVersion = 2; }

@@ -18,10 +18,10 @@ namespace EarthOL.ARCore
 
         [Header("顶部按钮文案与文字色")]
         public Color buttonTextColor = Color.white;
-        public string backButtonText = "返回选择";
-        public string restartButtonText = "重新选择";
-        public string stickerButtonText = "人物\n贴图";
-        public string showcaseButtonText = "老鼠干";
+        public string backButtonText = "Back";
+        public string restartButtonText = "Re-select";
+        public string stickerButtonText = "Person\nSticker";
+        public string showcaseButtonText = "Mouse Dried";
 
         [Header("按钮高亮色")]
         public Color buttonNormalColor = new Color(.68f, .75f, .82f);
@@ -29,19 +29,19 @@ namespace EarthOL.ARCore
         public Color showcaseActiveColor = new Color(.36f, .62f, .80f);
 
         [Header("展示弹窗文案")]
-        public string exitShowcaseText = "退出展示";
-        public string replaceShowcaseText = "替换背包中的老鼠干";
-        public string deleteShowcaseText = "删除该老鼠干";
+        public string exitShowcaseText = "Exit";
+        public string replaceShowcaseText = "Replace Mouse Dried";
+        public string deleteShowcaseText = "Delete Mouse Dried";
 
         [Header("提示/面板")]
         public Color toastBackgroundColor = new Color(0f, 0f, 0f, .6f);
         public Color panelColor = new Color(.055f, .09f, .13f, .98f);
         public Color showcaseDimColor = new Color(.20f, .22f, .24f, .70f);
         public Color detectionTextColor = Color.white;
-        public string skinPickerTitle = "贴图皮肤";
-        public string skinPickerHint = "用于之后生成的贴图";
-        public string skinPickerBackText = "返回形变";
-        public string showcaseSidebarTitle = "老鼠干";
-        public string showcaseSidebarEmptyText = "长按人物以抓取老鼠干";
+        public string skinPickerTitle = "Sticker Skin";
+        public string skinPickerHint = "Sticker to apply later";
+        public string skinPickerBackText = "Back to Deform";
+        public string showcaseSidebarTitle = "Mouse Dried";
+        public string showcaseSidebarEmptyText = "Long-press a person to grab Mouse Dried";
     }
 }

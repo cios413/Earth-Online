@@ -16,7 +16,7 @@ namespace EarthOL.Detect
         const int GridX = 16;
         const int GridY = 12;
 
-        public string Name => "人/物体分类（无模型）";
+        public string Name => "Person/Object Classifier (no model)";
 
         readonly float[] m_Skin = new float[GridX * GridY];
         readonly float[] m_Motion = new float[GridX * GridY];
@@ -64,7 +64,7 @@ namespace EarthOL.Detect
 
                 results.Add(new DetectedObject
                 {
-                    label = isPerson ? "人" : "物体",
+                    label = isPerson ? "人" : "Object",
                     rect = new Rect(
                         minX / (float)GridX,
                         minY / (float)GridY,

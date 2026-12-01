@@ -126,16 +126,16 @@ namespace EarthOL.Account
         public async Task<SaveLoadResult> LoadAsync()
         {
             if (!m_Initialized)
-                return SaveLoadResult.Failure("云端存档尚未初始化。");
+                return SaveLoadResult.Failure("Cloud save is not initialized.");
             if (!m_Authorized)
-                return SaveLoadResult.Failure("云端存档尚未授权，请重新登录。");
+                return SaveLoadResult.Failure("Cloud save is not authorized, please log in again.");
 
             try
             {
                 var item = await CloudSaveSDK.Instance.Files.GetLinearAsync(SaveNamespace);
                 if (item == null)
                 {
-                    Debug.Log("[UOS] 当前玩家暂无单存档。");
+                    Debug.Log("[UOS] 当前Player暂无单存档。");
                     return SaveLoadResult.Succeeded(null);
                 }
 
@@ -164,12 +164,12 @@ namespace EarthOL.Account
         {
             if (!m_Initialized)
             {
-                Debug.LogError("[UOS] 保存失败：Cloud Save SDK 尚未初始化。");
+                Debug.LogError("[UOS] Save failed：Cloud Save SDK 尚未初始化。");
                 return false;
             }
             if (!m_Authorized)
             {
-                Debug.LogError("[UOS] 保存失败：尚未完成用户授权。");
+                Debug.LogError("[UOS] Save failed：尚未完成用户授权。");
                 return false;
             }
             if (string.IsNullOrEmpty(json)) return false;
@@ -207,21 +207,21 @@ namespace EarthOL.Account
                     case CommonErrorCodes.TransportError:
                     case CommonErrorCodes.Timeout:
                     case CommonErrorCodes.ServiceUnavailable:
-                        return "网络异常，无法访问云端存档。";
+                        return "Network error, cannot access cloud save.";
                     case CommonErrorCodes.InvalidToken:
                     case CommonErrorCodes.TokenExpired:
                     case CommonErrorCodes.Forbidden:
-                        return "登录状态已失效，请重新登录。";
+                        return "Session expired, please log in again.";
                     case CommonErrorCodes.NotFound:
-                        return "云端存档不存在。";
+                        return "Cloud save does not exist.";
                     case CommonErrorCodes.TooManyRequests:
-                        return "操作过于频繁，请稍后再试。";
+                        return "Too many requests, please try again later.";
                     default:
-                        return "云端存档操作失败，请重试。";
+                        return "Cloud save operation failed, please retry.";
                 }
             }
 
-            return "云端存档操作失败，请重试。";
+            return "Cloud save operation failed, please retry.";
         }
     }
 

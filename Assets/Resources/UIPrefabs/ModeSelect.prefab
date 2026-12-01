@@ -452,7 +452,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u81EA\u7531\u6A21\u5F0F"
+  m_Text: "Free"
 --- !u!1 &5884539021085069698
 GameObject:
   m_ObjectHideFlags: 0
@@ -606,7 +606,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u6218\u6597\u6A21\u5F0F"
+  m_Text: "Combat"
 --- !u!1 &6506831179082451010
 GameObject:
   m_ObjectHideFlags: 0
@@ -975,4 +975,4 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u6A21\u5F0F\u9009\u62E9"
+  m_Text: "\u6a21\u5f0fSelect"

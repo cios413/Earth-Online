@@ -97,11 +97,11 @@ namespace EarthOL.Profile
             Place(m_NextButton.transform, new Vector2(1f, .5f), new Vector2(1f, .5f), new Vector2(1f, .5f),
                 new Vector2(-arrowOffset, 0f), new Vector2(arrowWidth, arrowHeight));
 
-            m_SaveButton = MakeButton(root, "SaveButton", "保存到本地", 30, Rose);
+            m_SaveButton = MakeButton(root, "SaveButton", "Save Locally", 30, Rose);
             Place(m_SaveButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(pad, 34f), new Vector2(470f, 112f));
 
-            m_DeleteButton = MakeButton(root, "DeleteButton", "删除截图", 30, Purple);
+            m_DeleteButton = MakeButton(root, "DeleteButton", "Delete Screenshot", 30, Purple);
             Place(m_DeleteButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-pad, 34f), new Vector2(470f, 112f));
 
@@ -160,16 +160,16 @@ namespace EarthOL.Profile
             boxImage.color = new Color(.12f, .10f, .17f, 1f);
             boxImage.raycastTarget = true;
 
-            var label = EarthOL.Account.AccountUIBuilder.CreateText(box.transform, "Label", "确定删除这张截图吗？", 30, Cream, TextAnchor.MiddleCenter);
+            var label = EarthOL.Account.AccountUIBuilder.CreateText(box.transform, "Label", "Delete this screenshot?", 30, Cream, TextAnchor.MiddleCenter);
             Place(label.transform, new Vector2(0f, .55f), new Vector2(1f, 1f), new Vector2(.5f, .5f), Vector2.zero, Vector2.zero);
             ((RectTransform)label.transform).offsetMin = Vector2.zero;
             ((RectTransform)label.transform).offsetMax = Vector2.zero;
 
-            m_CancelButton = MakeButton(box.transform, "CancelButton", "取消", 28, Purple);
+            m_CancelButton = MakeButton(box.transform, "CancelButton", "Cancel", 28, Purple);
             Place(m_CancelButton.transform, new Vector2(0f, 0f), new Vector2(0f, 0f), new Vector2(0f, 0f),
                 new Vector2(20f, 20f), new Vector2(330f, 100f));
 
-            m_ConfirmButton = MakeButton(box.transform, "ConfirmButton", "确认删除", 28, Rose);
+            m_ConfirmButton = MakeButton(box.transform, "ConfirmButton", "Confirm Delete", 28, Rose);
             Place(m_ConfirmButton.transform, new Vector2(1f, 0f), new Vector2(1f, 0f), new Vector2(1f, 0f),
                 new Vector2(-20f, 20f), new Vector2(330f, 100f));
 
@@ -239,12 +239,12 @@ namespace EarthOL.Profile
                 var bytes = m_Store != null ? m_Store.LoadFullBytes(m_Entries[m_Index]) : null;
                 if (bytes == null)
                 {
-                    ShowToast("保存失败：图片读取失败");
+                    ShowToast("Save failed: image read error");
                     return;
                 }
                 string name = "EarthOnline_" + (m_Entries[m_Index].createdAt > 0
                     ? m_Entries[m_Index].createdAt.ToString() : System.DateTime.UtcNow.Ticks.ToString());
-                ShowToast(MediaStoreSaver.SavePngToGallery(bytes, name) ? "已保存到系统相册" : "保存失败");
+                ShowToast(MediaStoreSaver.SavePngToGallery(bytes, name) ? "Saved to gallery" : "Save failed");
             }
             finally
             {

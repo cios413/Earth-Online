@@ -63,7 +63,7 @@ namespace EarthOL.BodyThrow
             m_Commands.SetGlobalFloat(Ready, 1f);
             m_Commands.SetRenderTarget(BuiltinRenderTextureType.CameraTarget);
             m_Camera.AddCommandBuffer(CameraEvent.BeforeForwardAlpha, m_Commands);
-            Debug.Log($"[BodyGlass] 毛玻璃背景就绪：{width}x{height}，双向模糊，头部与躯干共用。");
+            Debug.Log($"[BodyGlass] 毛玻璃背景Ready：{width}x{height}，双向模糊，头部与躯干共用。");
         }
 
         static RenderTexture CreateTarget(int width, int height, string targetName)

@@ -33,7 +33,7 @@ namespace EarthOL.BodyThrow
         public BodyProjectileCatalog Catalog => catalog;
         public int SelectedProjectileIndex => m_SelectedProjectileIndex;
         public string SelectedProjectileName => catalog != null && catalog.entries.Length > 0
-            ? catalog.entries[m_SelectedProjectileIndex].displayName : "投掷物";
+            ? catalog.entries[m_SelectedProjectileIndex].displayName : "Projectile";
         public int ActiveProjectileCount => m_ActiveProjectiles.Count;
 
         public void ClearProjectiles()
@@ -48,7 +48,7 @@ namespace EarthOL.BodyThrow
                 cleared++;
             }
             m_ActiveProjectiles.Clear();
-            Debug.Log("[BodyThrow] 已清空投掷物：" + cleared);
+            Debug.Log("[BodyThrow] 已ClearProjectile：" + cleared);
         }
         public Camera ARCamera { get => arCamera; set => arCamera = value; }
         public Transform SelectedTarget { get => selectedTarget; set => selectedTarget = value; }
@@ -61,9 +61,9 @@ namespace EarthOL.BodyThrow
             catalog = choices;
             m_SelectedProjectileIndex = 0;
             if (catalog == null || catalog.entries.Length != 4)
-                Debug.LogError("[BodyThrow] 缺少四种投掷物目录，请先运行 ThrowableAssetBuilder。");
+                Debug.LogError("[BodyThrow] 缺少四种Projectile目录，请先运行 ThrowableAssetBuilder。");
             else
-                Debug.Log("[BodyThrow] 四种投掷物就绪，默认：" + SelectedProjectileName);
+                Debug.Log("[BodyThrow] 四种ProjectileReady，默认：" + SelectedProjectileName);
         }
 
         public bool SelectProjectile(int index)
@@ -72,7 +72,7 @@ namespace EarthOL.BodyThrow
                 return false;
             m_SelectedProjectileIndex = index;
             if (poseTracker != null) poseTracker.ClearPendingInput();
-            Debug.Log("[BodyThrow] 已更改投掷物：" + SelectedProjectileName);
+            Debug.Log("[BodyThrow] 已更改Projectile：" + SelectedProjectileName);
             return true;
         }
 

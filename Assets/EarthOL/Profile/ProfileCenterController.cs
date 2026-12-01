@@ -94,7 +94,7 @@ namespace EarthOL.Profile
             PlaceTopLeft(avatarRect, 48f, topPad, avatarSize, avatarSize);
             BuildAvatar(avatar.transform);
 
-            m_Nickname = EarthOL.Account.AccountUIBuilder.CreateText(root, "Nickname", "玩家", 52, Cream, TextAnchor.MiddleLeft);
+            m_Nickname = EarthOL.Account.AccountUIBuilder.CreateText(root, "Nickname", "Player", 52, Cream, TextAnchor.MiddleLeft);
             var nickRect = (RectTransform)m_Nickname.transform;
             PlaceTopLeft(nickRect, 48f + avatarSize + 36f, topPad, 1080f - (48f + avatarSize + 36f) - 120f, avatarSize);
             m_Nickname.fontStyle = FontStyle.Bold;
@@ -242,7 +242,7 @@ namespace EarthOL.Profile
             m_GalleryScroll.scrollSensitivity = 1f;
 
             m_GalleryHint = EarthOL.Account.AccountUIBuilder.CreateText(viewport.transform, "Hint",
-                "暂无截图\n点击右上角相机按钮截图", 28, new Color(.38f, .34f, .28f, 1f), TextAnchor.MiddleCenter);
+                "No screenshots yet\nTap the camera button to capture", 28, new Color(.38f, .34f, .28f, 1f), TextAnchor.MiddleCenter);
             var hintRect = (RectTransform)m_GalleryHint.transform;
             hintRect.anchorMin = Vector2.zero;
             hintRect.anchorMax = Vector2.one;
@@ -265,7 +265,7 @@ namespace EarthOL.Profile
                 () => ProfileArt.RoundedTopRect(Mathf.RoundToInt(width), Mathf.RoundToInt(height), 64f, Lime));
             blockImage.raycastTarget = false;
 
-            var title = EarthOL.Account.AccountUIBuilder.CreateText(block.transform, "Title", "战斗强度", 42, DarkText, TextAnchor.MiddleCenter);
+            var title = EarthOL.Account.AccountUIBuilder.CreateText(block.transform, "Title", "Combat Intensity", 42, DarkText, TextAnchor.MiddleCenter);
             var titleRect = (RectTransform)title.transform;
             PlaceTopLeft(titleRect, 0f, 22f, width, 62f);
             title.fontStyle = FontStyle.Bold;
@@ -282,7 +282,7 @@ namespace EarthOL.Profile
                 PlaceTopLeft((RectTransform)titleArt.transform, 24f, 14f, 300f, 66f);
             }
 
-            string[] labels = { "强", "中", "弱" };
+            string[] labels = { "Strong", "Medium", "Weak" };
             float buttonWidth = 250f;
             float totalWidth = buttonWidth * 3f + 24f * 2f;
             float startX = (width - totalWidth) * .5f;
@@ -301,7 +301,7 @@ namespace EarthOL.Profile
 
         void BuildVibration(RectTransform root, float top)
         {
-            m_VibrationButton = MakeButton(root, "Vibration", "震动反馈：开", 42, Purple);
+            m_VibrationButton = MakeButton(root, "Vibration", "Vibration: On", 42, Purple);
             PlaceTopLeft((RectTransform)m_VibrationButton.transform, 48f, top, 1080f - 96f, 120f);
             m_VibrationLabel = m_VibrationButton.GetComponentInChildren<Text>();
         }
@@ -331,8 +331,8 @@ namespace EarthOL.Profile
             float bottom = 40f + safeBottom;
             float height = 126f;
             float quitY = m_CanvasHeight - bottom - height;
-            m_QuitButton = BuildBottomAction(root, "Quit", "退出游戏", Quit, quitY);
-            m_LogoutButton = BuildBottomAction(root, "Logout", "退出登录", Rose, quitY - 16f - height);
+            m_QuitButton = BuildBottomAction(root, "Quit", "Exit Game", Quit, quitY);
+            m_LogoutButton = BuildBottomAction(root, "Logout", "Log Out", Rose, quitY - 16f - height);
         }
 
         Button BuildBottomAction(RectTransform root, string name, string label, Color color, float y)
@@ -397,7 +397,7 @@ namespace EarthOL.Profile
 
         void Refresh()
         {
-            string nickname = "玩家";
+            string nickname = "Player";
             if (m_Data != null && m_Data.HasData && !string.IsNullOrEmpty(m_Data.DisplayName)) nickname = m_Data.DisplayName;
             else if (m_Auth != null && !string.IsNullOrEmpty(m_Auth.LastUsername)) nickname = m_Auth.LastUsername;
             m_Nickname.text = nickname;
@@ -497,7 +497,7 @@ namespace EarthOL.Profile
         void RefreshVibration()
         {
             if (m_VibrationLabel != null)
-                m_VibrationLabel.text = "震动反馈：" + (VibrationFeedback.Enabled ? "开" : "关");
+                m_VibrationLabel.text = "Vibration: " + (VibrationFeedback.Enabled ? "On" : "Off");
         }
 
         void OpenPreview(int index)

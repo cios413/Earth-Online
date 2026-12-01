@@ -67,7 +67,7 @@ namespace EarthOL.BodyThrow
                 m_Model = ModelLoader.Load(modelAsset);
                 m_Worker = CreateInferenceWorker(m_Model);
                 var backend = m_Worker.backendType;
-                Debug.Log("[Pose] " + ModelName + " 模型就绪：" + backend +
+                Debug.Log("[Pose] " + ModelName + " 模型Ready：" + backend +
                     "，YOLO26 reg_max=1 box=LTRB4 class=1 keypoints=17x3");
             }
             catch (System.Exception exception)

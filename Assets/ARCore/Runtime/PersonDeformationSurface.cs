@@ -421,7 +421,7 @@ namespace EarthOL.ARCore
             m_Warp.BeginAt(pointerId, PointOnSurface(screenPosition));
             m_Renderer.enabled = true;
             if (m_DetectionManager != null) m_DetectionManager.SetInferencePaused(true);
-            Debug.Log("[PersonWarp] 人物周围区域开始形变，区域=" + m_Region);
+            Debug.Log("[PersonWarp] Person周围区域开始形变，区域=" + m_Region);
             return true;
         }
 

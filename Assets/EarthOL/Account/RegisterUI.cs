@@ -47,7 +47,7 @@ namespace EarthOL.Account
             m_ConfirmEye = AccountUIBuilder.CreateEyeToggle(m_Confirm);
 
             var hint = AccountUIBuilder.CreateText(parent, "Hint",
-                "密码需包含大写字母、小写字母、数字和符号。",
+                "Password must include uppercase, lowercase, digits, and symbols.",
                 22, AccountUIBuilder.Hint, TextAnchor.UpperLeft);
             AccountUIBuilder.PlaceTopCenter((RectTransform)hint.transform, -1640f, 780f, 55f);
 
@@ -57,7 +57,7 @@ namespace EarthOL.Account
             m_RegisterButton = AccountUIBuilder.CreateArtworkButton(parent, "RegisterButton", "reg-confirm");
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_RegisterButton.transform, -1745f, 600f, 142f);
 
-            m_BackButton = AccountUIBuilder.CreateLinkButton(parent, "BackLink", "返回登录", 24);
+            m_BackButton = AccountUIBuilder.CreateLinkButton(parent, "BackLink", "Back to Login", 24);
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_BackButton.transform, -2015f, 700f, 78f);
         }
 

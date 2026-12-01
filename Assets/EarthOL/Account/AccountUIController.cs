@@ -206,10 +206,10 @@ namespace EarthOL.Account
             m_ErrorText = AccountUIBuilder.CreateText(go.transform, "ErrorText", string.Empty, 30, AccountUIBuilder.Error, TextAnchor.UpperLeft);
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_ErrorText.transform, -300f, 820f, 260f);
 
-            m_RetryButton = AccountUIBuilder.CreateButton(go.transform, "RetryButton", "重试读取存档", 32);
+            m_RetryButton = AccountUIBuilder.CreateButton(go.transform, "RetryButton", "Retry Loading Save", 32);
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_RetryButton.transform, -620f, 640f, 104f);
 
-            m_ErrorLogoutButton = AccountUIBuilder.CreateLinkButton(go.transform, "ErrorLogoutButton", "退出登录", 26);
+            m_ErrorLogoutButton = AccountUIBuilder.CreateLinkButton(go.transform, "ErrorLogoutButton", "Log Out", 26);
             AccountUIBuilder.PlaceTopCenter((RectTransform)m_ErrorLogoutButton.transform, -760f, 640f, 60f);
 
             return go;
@@ -219,11 +219,11 @@ namespace EarthOL.Account
         {
             try
             {
-                ShowLoading("正在连接云端服务…");
+                ShowLoading("Connecting to cloud service...");
                 await m_Auth.InitializeAsync();
 
                 // 自动登录检查：存在缓存会话则恢复，否则进入登录 / 注册界面。
-                ShowLoading("正在检查登录状态…");
+                ShowLoading("Checking login status...");
                 var auto = await m_Auth.TryAutoLoginAsync();
 
                 // 停留在首页：显示「点击任意处开始游戏」，点击后再进入
@@ -253,7 +253,7 @@ namespace EarthOL.Account
                 return;
             }
 
-            SetBusy(true, "正在登录…");
+            SetBusy(true, "Logging in...");
             try { await m_Auth.InitializeAsync(); }
             catch (Exception exception)
             {
@@ -284,11 +284,11 @@ namespace EarthOL.Account
             }
             if (!string.Equals(password, confirm, StringComparison.Ordinal))
             {
-                m_Register.ShowError("两次输入的密码不一致。");
+                m_Register.ShowError("The two passwords do not match.");
                 return;
             }
 
-            SetBusy(true, "正在注册…");
+            SetBusy(true, "Registering...");
             try { await m_Auth.InitializeAsync(); }
             catch (Exception exception)
             {
@@ -326,7 +326,7 @@ namespace EarthOL.Account
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                ShowLoadError("云端存档初始化失败：" + CloudSaveManager.ToChinese(exception));
+                ShowLoadError("Cloud save initialization failed: " + CloudSaveManager.ToChinese(exception));
                 return false;
             }
 
@@ -338,7 +338,7 @@ namespace EarthOL.Account
             catch (Exception exception)
             {
                 Debug.LogException(exception);
-                ShowLoadError("云端存档授权失败：" + CloudSaveManager.ToChinese(exception));
+                ShowLoadError("Cloud save authorization failed: " + CloudSaveManager.ToChinese(exception));
                 return false;
             }
         }
@@ -347,7 +347,7 @@ namespace EarthOL.Account
         {
             if (!await PrepareCloudAsync(m_Auth.PlayerId, m_Auth.LastUsername)) return;
 
-            ShowLoading("正在读取云端存档…");
+            ShowLoading("Loading cloud save...");
 
             var result = await m_Save.LoadAsync();
             if (!result.Success)
@@ -360,7 +360,7 @@ namespace EarthOL.Account
             {
                 if (!m_Data.TryApplyJson(result.Json))
                 {
-                    ShowLoadError("云端存档格式异常，无法解析。");
+                    ShowLoadError("Cloud save data is malformed.");
                     return;
                 }
 
@@ -373,7 +373,7 @@ namespace EarthOL.Account
             else
             {
                 // 云端尚无存档（例如历史账号 / 首次保存未完成），建立初始存档。
-                var displayName = string.IsNullOrEmpty(m_Auth.LastUsername) ? "玩家" : m_Auth.LastUsername;
+                var displayName = string.IsNullOrEmpty(m_Auth.LastUsername) ? "Player" : m_Auth.LastUsername;
                 m_Data.SetInitial(displayName);
                 if (!await m_Data.SaveAsync())
                 {
@@ -447,7 +447,7 @@ namespace EarthOL.Account
             m_Register.gameObject.SetActive(false);
             m_ErrorView.SetActive(false);
             m_Loading.SetActive(true);
-            m_LoadingText.text = "点击任意处开始游戏";
+            m_LoadingText.text = "Tap anywhere to start";
         }
 
         void OnStartClicked()
@@ -485,8 +485,8 @@ namespace EarthOL.Account
             m_Register.gameObject.SetActive(false);
             m_Loading.SetActive(false);
             m_ErrorView.SetActive(true);
-            m_ErrorText.text = "读取云端存档失败：" + message +
-                "\n\n不会重置你的游戏进度。请检查网络后重试，或退出登录。";
+            m_ErrorText.text = "Failed to load cloud save: " + message +
+                "\n\nYour progress will not be reset. Check your network and retry, or log out.";
         }
 
         void SetBusy(bool busy, string loadingMessage = null)
@@ -548,10 +548,10 @@ namespace EarthOL.Account
             var button = new GUIStyle(GUI.skin.button) { fontSize = Mathf.Max(14, Mathf.RoundToInt(24f * scale)), font = AccountUIBuilder.DefaultFont };
 
             string account = m_Data != null && m_Data.HasData ? m_Data.DisplayName : m_Auth.LastUsername;
-            if (string.IsNullOrEmpty(account)) account = "玩家";
+            if (string.IsNullOrEmpty(account)) account = "Player";
 
             var labelRect = new Rect(pad, y, Screen.width * 0.55f, height);
-            GUI.Label(labelRect, "账号：" + account, label);
+            GUI.Label(labelRect, "Account: " + account, label);
 
             // 右下角「退出登录」已删除；「个人主页」由 ModeSelectUI 预制体里的 uGUI 按钮承载
         }

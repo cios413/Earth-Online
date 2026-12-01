@@ -22,10 +22,10 @@ namespace EarthOL.Deform
         const int kManualPointerId = -12345;
 
         [Header("凹陷")]
-        [Tooltip("凹陷半径，相对物体最大尺寸的比例。0.4 ≈ 半径 40% 物体尺寸")]
+        [Tooltip("凹陷半径，相对Object最大尺寸的比例。0.4 ≈ 半径 40% Object尺寸")]
         [Range(0.05f, 2f)] public float dentRadiusRatio = 0.40f;
 
-        [Tooltip("最大凹陷深度，相对物体最大尺寸的比例。越大戳得越深")]
+        [Tooltip("最大凹陷深度，相对Object最大尺寸的比例。越大戳得越深")]
         [Range(0.01f, 0.9f)] public float maxDepthRatio = 0.18f;
 
         [Tooltip("同时显示的凹陷数量上限（Shader 最多支持 4 个）")]
@@ -147,7 +147,7 @@ namespace EarthOL.Deform
 
             Debug.Log($"[PokeDeformer] {name} | 网格={meshInfo} | 着色器={shaderInfo} | 材质={materialInfo} " +
                       $"| 颜色={colorInfo} | 尺寸={m_WorldSize:F3}m | 缩放={transform.localScale} " +
-                      $"| 局部位置={transform.localPosition} | 形变就绪={m_ShaderReady}");
+                      $"| 局部位置={transform.localPosition} | 形变Ready={m_ShaderReady}");
         }
 
         void OnDisable()
@@ -228,7 +228,7 @@ namespace EarthOL.Deform
             if (shader == null)
             {
                 Debug.LogWarning($"[PokeDeformer] {name} 的材质不是 EarthOL/PokeDeform，戳不出凹陷。" +
-                                 "请把物体材质换成该着色器的材质，或指定 Deform Material。", this);
+                                 "请把Object材质换成该着色器的材质，或指定 Deform Material。", this);
                 return;
             }
 

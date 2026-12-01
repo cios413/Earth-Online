@@ -57,14 +57,14 @@ namespace EarthOL.ARCore
             photoButton.onClick.AddListener(OpenPreview);
             PlaceTop((RectTransform)m_Photo.transform, -480f, 760f, 560f);
 
-            m_Status = EarthOL.Account.AccountUIBuilder.CreateText(root, "Status", "人物贴图截图", 28, Cream, TextAnchor.MiddleCenter);
+            m_Status = EarthOL.Account.AccountUIBuilder.CreateText(root, "Status", "Person Sticker Screenshot", 28, Cream, TextAnchor.MiddleCenter);
             PlaceTop((RectTransform)m_Status.transform, -1090f, 900f, 60f);
-            m_Stats = EarthOL.Account.AccountUIBuilder.CreateText(root, "Stats", "攻击 0 次    最高连击 0\n暴击 0 次    有效伤害 0", 34, Cream, TextAnchor.MiddleCenter);
+            m_Stats = EarthOL.Account.AccountUIBuilder.CreateText(root, "Stats", "Attacks 0    Max Combo 0\nCrits 0    Effective Damage 0", 34, Cream, TextAnchor.MiddleCenter);
             PlaceTop((RectTransform)m_Stats.transform, -1180f, 900f, 150f);
             m_Summary = EarthOL.Account.AccountUIBuilder.CreateText(root, "Summary", "", 28, Cream, TextAnchor.MiddleCenter);
             PlaceTop((RectTransform)m_Summary.transform, -1350f, 900f, 80f);
 
-            m_RestartButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "Restart", "重新选择", 36);
+            m_RestartButton = EarthOL.Account.AccountUIBuilder.CreateButton(root, "Restart", "Re-select", 36);
             if (m_RestartButton.targetGraphic is Image restartBg) restartBg.color = Accent;
             EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_RestartButton.transform, -1620f, 520f, 96f);
 
@@ -146,8 +146,8 @@ namespace EarthOL.ARCore
             if (round == null) return;
 
             if (m_Stats != null)
-                m_Stats.text = "攻击 " + round.History.Count + " 次    最高连击 " + round.BestCombo +
-                    "\n暴击 " + round.CriticalCount + " 次    有效伤害 " + round.TotalDamage.ToString("0.#");
+                m_Stats.text = "Attacks " + round.History.Count + " hits    Max Combo " + round.BestCombo +
+                    "\nCrits " + round.CriticalCount + " hits    Effective Damage " + round.TotalDamage.ToString("0.#");
 
             var counts = new Dictionary<string, int>();
             foreach (var record in round.History)
@@ -167,8 +167,8 @@ namespace EarthOL.ARCore
             }
             if (m_Status != null)
                 m_Status.text = snapshot?.Image == null
-                    ? (snapshot?.State == CombatSnapshotState.Failed ? "本回合截图失败" : "本回合暂无截图")
-                    : (string.IsNullOrEmpty(snapshot.SavedPath) ? "人物贴图截图 · 保存失败" : "人物贴图截图 · 已保存");
+                    ? (snapshot?.State == CombatSnapshotState.Failed ? "Screenshot failed this round" : "No screenshot this round")
+                    : (string.IsNullOrEmpty(snapshot.SavedPath) ? "Person Sticker Screenshot - Save Failed" : "Person Sticker Screenshot - Saved");
         }
     }
 }

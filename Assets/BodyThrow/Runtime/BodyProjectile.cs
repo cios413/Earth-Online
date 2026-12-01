@@ -114,7 +114,7 @@ namespace EarthOL.BodyThrow
             if (bounce == null) bounce = gameObject.AddComponent<ProjectileImpactBounce>();
             bounce.Play(m_Box.center.z + m_Box.size.z * 0.5f);
 
-            Debug.Log($"[BodyThrow] 命中身体部位：{part.PartType}，投掷物已贴附");
+            Debug.Log($"[BodyThrow] 命中身体部位：{part.PartType}，Projectile已贴附");
         }
 
         private void Finish()

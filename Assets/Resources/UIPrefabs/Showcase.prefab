@@ -472,7 +472,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u66FF\u6362\u80CC\u5305\u8001\u9F20\u5E72"
+  m_Text: "\u66ff\u6362\u80cc\u5305Mouse Dried"
 --- !u!1 &4252201705832100158
 GameObject:
   m_ObjectHideFlags: 0
@@ -865,4 +865,4 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5220\u9664\u8BE5\u8001\u9F20\u5E72"
+  m_Text: "Delete Mouse Dried"

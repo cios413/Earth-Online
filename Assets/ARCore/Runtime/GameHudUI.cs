@@ -50,10 +50,10 @@ namespace EarthOL.ARCore
             m_Canvas.transform.SetParent(transform, false);
             var root = EarthOL.Account.AccountUIBuilder.CreateStretchedRoot(m_Canvas.transform, "Root");
 
-            m_BackButton = MakeButton(root, "BackButton", "返回选择", 25, buttonNormalColor, buttonTextColor, EarthOL.Account.AccountUIBuilder.LoadUISprite("btn-back"));
+            m_BackButton = MakeButton(root, "BackButton", "Back", 25, buttonNormalColor, buttonTextColor, EarthOL.Account.AccountUIBuilder.LoadUISprite("btn-back"));
             PlaceTopLeft((RectTransform)m_BackButton.transform, 21f, 21f, 220f, 65f);
 
-            m_RestartButton = MakeButton(root, "RestartButton", "重新选择", 25, buttonNormalColor, buttonTextColor, null);
+            m_RestartButton = MakeButton(root, "RestartButton", "Re-select", 25, buttonNormalColor, buttonTextColor, null);
             PlaceTopCenter((RectTransform)m_RestartButton.transform, 21f, 176f, 65f);
 
             m_ProfileButton = MakeButton(root, "ProfileButton", string.Empty, 25, buttonNormalColor, buttonTextColor,
@@ -64,12 +64,12 @@ namespace EarthOL.ARCore
                 EarthOL.Account.AccountUIBuilder.LoadUISprite("btn-shot"));
             PlaceTopRight((RectTransform)m_ScreenshotButton.transform, 21f, 134f, 96f, 96f);
 
-            m_StickerButton = MakeButton(root, "StickerButton", "贴图", 20, buttonNormalColor, buttonTextColor,
+            m_StickerButton = MakeButton(root, "StickerButton", "Sticker", 20, buttonNormalColor, buttonTextColor,
                 EarthOL.Account.AccountUIBuilder.LoadUISprite("skin-btn"));
             m_StickerImage = m_StickerButton.GetComponent<Image>();
             PlaceTopRight((RectTransform)m_StickerButton.transform, 21f, 804f, 91f, 91f);
 
-            m_ShowcaseButton = MakeButton(root, "ShowcaseButton", "老鼠干", 20, buttonNormalColor, buttonTextColor, null);
+            m_ShowcaseButton = MakeButton(root, "ShowcaseButton", "Mouse Dried", 20, buttonNormalColor, buttonTextColor, null);
             m_ShowcaseImage = m_ShowcaseButton.GetComponent<Image>();
             PlaceTopRight((RectTransform)m_ShowcaseButton.transform, 21f, 1027f, 91f, 91f);
 

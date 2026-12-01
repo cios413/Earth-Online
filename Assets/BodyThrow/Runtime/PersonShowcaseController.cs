@@ -644,7 +644,7 @@ namespace EarthOL.BodyThrow
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Showcase] 保存老鼠干收藏失败：" + exception.Message);
+                Debug.LogWarning("[Showcase] 保存Mouse Dried收藏失败：" + exception.Message);
             }
         }
 
@@ -677,7 +677,7 @@ namespace EarthOL.BodyThrow
             }
             catch (Exception exception)
             {
-                Debug.LogWarning("[Showcase] 读取老鼠干收藏失败：" + exception.Message);
+                Debug.LogWarning("[Showcase] 读取Mouse Dried收藏失败：" + exception.Message);
             }
         }
 

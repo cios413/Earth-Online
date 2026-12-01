@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace EarthOL.Detect
 {
-    /// <summary>一个被检测到的"物体"候选。</summary>
+    /// <summary>一个被检测到的"Object"候选。</summary>
     public struct DetectedObject
     {
         /// <summary>显示用标签。</summary>
