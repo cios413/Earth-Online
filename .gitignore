@@ -40,3 +40,7 @@ apk_build.log
 
 # Android 签名密钥（不要提交到仓库）
 earthol.keystore
+
+# 本地备份预制体（不要提交）
+Assets/Resources/UI/ProfileCenter.prefab
+Assets/Resources/UI/ProfileCenter.prefab.meta
