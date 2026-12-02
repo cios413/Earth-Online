@@ -80,7 +80,7 @@ namespace EarthOL.ARCore
                 float side = Mathf.Max(68f, 106f * scale);
                 float right = Mathf.Min(Screen.width - pad, Screen.safeArea.xMax - pad) - side - pad;
                 float width = Mathf.Min(Mathf.Max(200f, Screen.width * .30f), right - pad);
-                float height = Mathf.Min(Mathf.Max(460f, 1000f * scale), Screen.height * .88f);
+                float height = Mathf.Min(Mathf.Max(500f, 1100f * scale), Screen.height * .90f);
                 float top = Mathf.Clamp(Screen.height * .43f - side * 2f - pad,
                     Screen.height - Screen.safeArea.yMax + pad, Screen.height - height - pad);
                 return new Rect(Mathf.Max(pad, right - width), top, width, height);
@@ -670,7 +670,7 @@ namespace EarthOL.ARCore
             float side = Mathf.Max(68f, 106f * scale);
             float right = Mathf.Min(Screen.width - pad, Screen.safeArea.xMax - pad) - side - pad;
             float width = Mathf.Min(Mathf.Max(250f, Screen.width * .38f), right - pad);
-            float height = Mathf.Min(Mathf.Max(440f, 800f * scale), Screen.height * .80f);
+            float height = Mathf.Min(Mathf.Max(500f, 1100f * scale), Screen.height * .90f);
             float top = Mathf.Clamp(Screen.height * .43f - side * 2f - pad,
                 Screen.height - Screen.safeArea.yMax + pad, Screen.height - height - pad);
             return new Rect(Mathf.Max(pad, right - width), top, width, height);
