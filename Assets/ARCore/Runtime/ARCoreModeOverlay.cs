@@ -29,6 +29,8 @@ namespace EarthOL.ARCore
         ModeTransition m_Transition;
         SettlementUI m_Settlement;
         ShowcaseUI m_Showcase;
+        LoadingUI m_Loading;
+        AppMode? m_PendingMode;
 
         [Header("HUD · 顶部按钮文案与文字色")]
         [SerializeField] Color buttonTextColor = Color.white;
@@ -147,6 +149,7 @@ namespace EarthOL.ARCore
             m_Transition = gameObject.AddComponent<ModeTransition>();
             m_Settlement = CreateSettlement();
             m_Showcase = CreateShowcase();
+            m_Loading = CreateLoading();
         }
 
         ModeSelectUI CreateModeSelect()
@@ -156,21 +159,56 @@ namespace EarthOL.ARCore
                 ? Instantiate(prefab).GetComponent<ModeSelectUI>()
                 : new GameObject("Mode Select UI").AddComponent<ModeSelectUI>();
             ui.Bind();
-            ui.CombatSelected += () => PlayTransition(AppMode.Combat);
-            ui.FreeSelected += () => PlayTransition(AppMode.Free);
+            ui.CombatSelected += () => EnterMode(AppMode.Combat);
+            ui.FreeSelected += () => EnterMode(AppMode.Free);
             ui.ProfileClicked += OpenProfileCenter;
             return ui;
         }
 
-        void PlayTransition(AppMode mode)
+        /// <summary>选择模式：首次进入先显示加载界面，加载完成后用圆形转场盖过去；已就绪则直接转场。</summary>
+        void EnterMode(AppMode mode)
+        {
+            if (m_PendingMode != null || m_Bootstrap == null || m_Bootstrap.SessionActive) return;
+            m_PendingMode = mode;
+            if (!m_Bootstrap.RuntimeReady)
+            {
+                m_ModeSelect?.Hide();
+                m_Loading?.Show();
+                m_Bootstrap.EnterApp(mode);
+            }
+            else
+            {
+                m_Bootstrap.EnterApp(mode);
+                PlayCoverTransition(mode);
+            }
+        }
+
+        void PlayCoverTransition(AppMode mode)
         {
             if (m_Transition == null || m_Transition.Playing) return;
             var color = mode == AppMode.Combat ? s_CombatTransitionColor : s_FreeTransitionColor;
             m_Transition.Play(color, () =>
             {
-                m_ModeSelect?.Hide();   // 盖满的同一帧就隐藏，避免转场后闪一下模式选择画面
-                m_Bootstrap?.EnterApp(mode);
+                m_Loading?.Hide();
+                m_ModeSelect?.Hide();
             });
+        }
+
+        void UpdatePendingTransition()
+        {
+            if (m_PendingMode == null || m_Bootstrap == null) return;
+            if (m_Bootstrap.IsInitializing || !m_Bootstrap.RuntimeReady) return;
+            var mode = m_PendingMode.Value;
+            m_PendingMode = null;
+            PlayCoverTransition(mode);
+        }
+
+        LoadingUI CreateLoading()
+        {
+            var go = new GameObject("Loading UI");
+            var ui = go.AddComponent<LoadingUI>();
+            ui.BuildUi();
+            return ui;
         }
 
         GameHudUI CreateGameHud()
@@ -296,6 +334,7 @@ namespace EarthOL.ARCore
 
         void Update()
         {
+            if (m_Bootstrap != null) UpdatePendingTransition();
             if (m_Bootstrap == null || !m_Bootstrap.SessionActive) return;
             UpdateSidebarScroll();
 #if ENABLE_INPUT_SYSTEM

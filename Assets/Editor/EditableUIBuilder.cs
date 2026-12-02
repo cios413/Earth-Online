@@ -201,6 +201,8 @@ namespace EarthOL.EditorTools
             "Assets/Resources/UI/icon-ship.png",
             "Assets/Resources/UI/icon-earth.png",
             "Assets/Resources/Profile/avatar.png",
+            "Assets/Resources/UI/loading.png",
+            "Assets/Resources/UI/63.png",
         };
 
         static readonly string[] EnArtAssets =

@@ -77,6 +77,7 @@ namespace EarthOL.Localization
             { "Free", "自由模式" },
             { "Choose a Mode", "选择你的玩法" },
             { "Tap to select mode", "点击选择模式" },
+            { "loading", "加载中" },
             { "Preparing camera and person detection...", "正在准备相机与人物识别…" },
             { "Back", "返回选择" },
             { "Re-select", "重新选择" },
