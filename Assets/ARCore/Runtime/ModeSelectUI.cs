@@ -1,4 +1,5 @@
 using System;
+using EarthOL.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -113,7 +114,7 @@ namespace EarthOL.ARCore
 
         public void SetInitializing(bool initializing)
         {
-            if (m_Subtitle != null) m_Subtitle.text = initializing ? "Preparing camera and person detection..." : "Choose a Mode";
+            if (m_Subtitle != null) m_Subtitle.text = initializing ? LocalizationManager.T("Preparing camera and person detection...") : LocalizationManager.T("Choose a Mode");
             if (m_CombatButton != null) m_CombatButton.interactable = !initializing;
             if (m_FreeButton != null) m_FreeButton.interactable = !initializing;
         }

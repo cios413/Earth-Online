@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using EarthOL.BodyThrow;
+using EarthOL.Localization;
 using EarthOL.Profile;
 using UnityEngine;
 
@@ -343,7 +344,7 @@ namespace EarthOL.ARCore
             }
         }
 
-        void ShowToast(string message) => m_Hud?.ShowToast(message);
+        void ShowToast(string message) => m_Hud?.ShowToast(LocalizationManager.T(message));
 
         void OnGUI()
         {
@@ -641,14 +642,14 @@ namespace EarthOL.ARCore
             if (manager == null) { m_Hud?.SetDetectionStatus(string.Empty); return; }
             string state = manager.State switch
             {
-                PersonDetectionState.LoadingModel => "Loading Model",
-                PersonDetectionState.WaitingForCamera => "Waiting for Camera",
-                PersonDetectionState.SearchingForPeople => "Searching for People",
-                PersonDetectionState.BuildingShowcase => "Building Model",
-                PersonDetectionState.Error => manager.RecoveringFromRuntimeError ? "Detection error, retrying" : "Detection Error",
-                _ => "Running"
+                PersonDetectionState.LoadingModel => LocalizationManager.T("Loading Model"),
+                PersonDetectionState.WaitingForCamera => LocalizationManager.T("Waiting for Camera"),
+                PersonDetectionState.SearchingForPeople => LocalizationManager.T("Searching for People"),
+                PersonDetectionState.BuildingShowcase => LocalizationManager.T("Building Model"),
+                PersonDetectionState.Error => manager.RecoveringFromRuntimeError ? LocalizationManager.T("Detection error, retrying") : LocalizationManager.T("Detection Error"),
+                _ => LocalizationManager.T("Running")
             };
-            string text = $"{state}   Person {manager.TrackedPersonCount}   " +
+            string text = $"{state}   {LocalizationManager.T("Person")} {manager.TrackedPersonCount}   " +
                 $"YOLO {manager.MeasuredDetectionFramesPerSecond:F1}/{manager.EffectiveDetectionFramesPerSecond:F1} Hz";
             m_Hud?.SetDetectionStatus(text);
         }

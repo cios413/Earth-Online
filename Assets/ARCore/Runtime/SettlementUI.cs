@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using EarthOL.Combat;
+using EarthOL.Localization;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -146,8 +147,8 @@ namespace EarthOL.ARCore
             if (round == null) return;
 
             if (m_Stats != null)
-                m_Stats.text = "Attacks " + round.History.Count + " hits    Max Combo " + round.BestCombo +
-                    "\nCrits " + round.CriticalCount + " hits    Effective Damage " + round.TotalDamage.ToString("0.#");
+                m_Stats.text = LocalizationManager.T("Attacks ") + round.History.Count + LocalizationManager.T(" hits    Max Combo ") + round.BestCombo +
+                    LocalizationManager.T("\nCrits ") + round.CriticalCount + LocalizationManager.T(" hits    Effective Damage ") + round.TotalDamage.ToString("0.#");
 
             var counts = new Dictionary<string, int>();
             foreach (var record in round.History)
@@ -167,8 +168,8 @@ namespace EarthOL.ARCore
             }
             if (m_Status != null)
                 m_Status.text = snapshot?.Image == null
-                    ? (snapshot?.State == CombatSnapshotState.Failed ? "Screenshot failed this round" : "No screenshot this round")
-                    : (string.IsNullOrEmpty(snapshot.SavedPath) ? "Person Sticker Screenshot - Save Failed" : "Person Sticker Screenshot - Saved");
+                    ? (snapshot?.State == CombatSnapshotState.Failed ? LocalizationManager.T("Screenshot failed this round") : LocalizationManager.T("No screenshot this round"))
+                    : (string.IsNullOrEmpty(snapshot.SavedPath) ? LocalizationManager.T("Person Sticker Screenshot - Save Failed") : LocalizationManager.T("Person Sticker Screenshot - Saved"));
         }
     }
 }
