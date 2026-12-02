@@ -43,6 +43,8 @@ namespace EarthOL.Profile
         [SerializeField] List<Button> m_IntensityButtons = new List<Button>();
         [SerializeField] Button m_VibrationButton;
         [SerializeField] Text m_VibrationLabel;
+        [SerializeField] Button m_LanguageButton;
+        [SerializeField] Text m_LanguageLabel;
 
         float m_CanvasHeight = 2340f;
         readonly List<ScreenshotEntry> m_ShownEntries = new List<ScreenshotEntry>();
@@ -108,6 +110,7 @@ namespace EarthOL.Profile
             float intensityTop = galleryTop + m_CanvasHeight * .226f + 36f;
             BuildIntensity(root, intensityTop);
             BuildVibration(root, intensityTop + 238f + 24f); // 震动开关放在战斗强度下方
+            BuildLanguage(root, intensityTop + 238f + 24f + 120f + 24f); // 语言切换
             BuildLogout(root);
 
             // 预制体里保持可见，便于在 Prefab Mode 查看/编辑；运行期由 Bind() 收尾时隐藏。
@@ -131,6 +134,7 @@ namespace EarthOL.Profile
             // 旧预制体里没有震动按钮时，运行时兜底补一个；新预制体已内置，直接接线。
             if (m_VibrationButton == null) BuildVibrationFallback();
             if (m_VibrationButton != null) m_VibrationButton.onClick.AddListener(ToggleVibration);
+            if (m_LanguageButton != null) m_LanguageButton.onClick.AddListener(ToggleLanguage);
 
             if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
         }
@@ -404,6 +408,7 @@ namespace EarthOL.Profile
             RebuildGallery();
             RefreshIntensity();
             RefreshVibration();
+            RefreshLanguage();
         }
 
         void RebuildGallery()
@@ -498,6 +503,26 @@ namespace EarthOL.Profile
         {
             if (m_VibrationLabel != null)
                 m_VibrationLabel.text = "Vibration: " + (VibrationFeedback.Enabled ? "On" : "Off");
+        }
+
+        void BuildLanguage(RectTransform root, float top)
+        {
+            m_LanguageButton = MakeButton(root, "Language", "Language: English", 42, Purple);
+            PlaceTopLeft((RectTransform)m_LanguageButton.transform, 48f, top, 1080f - 96f, 120f);
+            m_LanguageLabel = m_LanguageButton.GetComponentInChildren<Text>();
+        }
+
+        void ToggleLanguage()
+        {
+            EarthOL.Localization.LocalizationManager.Toggle();
+            RefreshLanguage();
+        }
+
+        void RefreshLanguage()
+        {
+            if (m_LanguageLabel != null)
+                m_LanguageLabel.text = EarthOL.Localization.LocalizationManager.IsChinese
+                    ? "语言：中文" : "Language: English";
         }
 
         void OpenPreview(int index)

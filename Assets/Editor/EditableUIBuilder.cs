@@ -203,9 +203,25 @@ namespace EarthOL.EditorTools
             "Assets/Resources/Profile/avatar.png",
         };
 
+        static readonly string[] EnArtAssets =
+        {
+            "Assets/Resources/UI/en/01-start.png",
+            "Assets/Resources/UI/en/02-register.png",
+            "Assets/Resources/UI/en/03-login.png",
+            "Assets/Resources/UI/en/mode-bg.png",
+            "Assets/Resources/UI/en/login-confirm.png",
+            "Assets/Resources/UI/en/login-nick.png",
+            "Assets/Resources/UI/en/login-pass.png",
+            "Assets/Resources/UI/en/reg-confirm.png",
+            "Assets/Resources/UI/en/reg-confirmpass.png",
+            "Assets/Resources/UI/en/reg-nick.png",
+            "Assets/Resources/UI/en/reg-pass.png",
+        };
+
         static void ImportAllUiTexturesAsSprites()
         {
             foreach (var asset in AccountArtAssets) ImportAsSprite(asset);
+            foreach (var asset in EnArtAssets) ImportAsSprite(asset);
         }
 
         static void ImportAsSprite(string assetPath)
