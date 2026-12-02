@@ -165,20 +165,20 @@ namespace EarthOL.ARCore
             return ui;
         }
 
-        /// <summary>选择模式：首次进入先显示加载界面，加载完成后用圆形转场盖过去；已就绪则直接转场。</summary>
+        /// <summary>选择模式：首次进入先显示加载界面，加载完成后用圆形转场盖过去；已就绪则直接转场（转场盖满后再进入）。</summary>
         void EnterMode(AppMode mode)
         {
-            if (m_PendingMode != null || m_Bootstrap == null || m_Bootstrap.SessionActive) return;
-            m_PendingMode = mode;
+            if (m_Bootstrap == null || m_Bootstrap.SessionActive) return;
             if (!m_Bootstrap.RuntimeReady)
             {
+                if (m_PendingMode != null) return;
+                m_PendingMode = mode;
                 m_ModeSelect?.Hide();
                 m_Loading?.Show();
                 m_Bootstrap.EnterApp(mode);
             }
             else
             {
-                m_Bootstrap.EnterApp(mode);
                 PlayCoverTransition(mode);
             }
         }
@@ -191,6 +191,7 @@ namespace EarthOL.ARCore
             {
                 m_Loading?.Hide();
                 m_ModeSelect?.Hide();
+                m_Bootstrap?.EnterApp(mode);
             });
         }
 
