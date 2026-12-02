@@ -29,8 +29,8 @@ namespace EarthOL.ARCore
         ModeTransition m_Transition;
         SettlementUI m_Settlement;
         ShowcaseUI m_Showcase;
-        LoadingUI m_Loading;
         AppMode? m_PendingMode;
+        bool m_ReturnTransition;
 
         [Header("HUD · 顶部按钮文案与文字色")]
         [SerializeField] Color buttonTextColor = Color.white;
@@ -149,7 +149,6 @@ namespace EarthOL.ARCore
             m_Transition = gameObject.AddComponent<ModeTransition>();
             m_Settlement = CreateSettlement();
             m_Showcase = CreateShowcase();
-            m_Loading = CreateLoading();
         }
 
         ModeSelectUI CreateModeSelect()
@@ -165,34 +164,19 @@ namespace EarthOL.ARCore
             return ui;
         }
 
-        /// <summary>选择模式：首次进入先显示加载界面，加载完成后用圆形转场盖过去；已就绪则直接转场（转场盖满后再进入）。</summary>
+        /// <summary>选择模式：后台先切到战斗/自由，模式选择继续显示作为遮罩，加载完成后转场盖过去。</summary>
         void EnterMode(AppMode mode)
         {
-            if (m_Bootstrap == null || m_Bootstrap.SessionActive) return;
-            if (!m_Bootstrap.RuntimeReady)
-            {
-                if (m_PendingMode != null) return;
-                m_PendingMode = mode;
-                m_ModeSelect?.Hide();
-                m_Loading?.Show();
-                m_Bootstrap.EnterApp(mode);
-            }
-            else
-            {
-                PlayCoverTransition(mode);
-            }
+            if (m_Bootstrap == null || m_Bootstrap.SessionActive || m_PendingMode != null || m_ReturnTransition) return;
+            m_PendingMode = mode;
+            m_Bootstrap.EnterApp(mode);
         }
 
         void PlayCoverTransition(AppMode mode)
         {
             if (m_Transition == null || m_Transition.Playing) return;
             var color = mode == AppMode.Combat ? s_CombatTransitionColor : s_FreeTransitionColor;
-            m_Transition.Play(color, () =>
-            {
-                m_Loading?.Hide();
-                m_ModeSelect?.Hide();
-                m_Bootstrap?.EnterApp(mode);
-            });
+            m_Transition.Play(color, () => { });
         }
 
         void UpdatePendingTransition()
@@ -204,12 +188,18 @@ namespace EarthOL.ARCore
             PlayCoverTransition(mode);
         }
 
-        LoadingUI CreateLoading()
+        /// <summary>从战斗/自由返回模式选择：先转场盖住 HUD，再切回模式选择。</summary>
+        void ReturnWithTransition()
         {
-            var go = new GameObject("Loading UI");
-            var ui = go.AddComponent<LoadingUI>();
-            ui.BuildUi();
-            return ui;
+            if (m_Bootstrap == null || m_PendingMode != null || m_ReturnTransition) return;
+            if (m_Transition == null || m_Transition.Playing) return;
+            m_ReturnTransition = true;
+            var color = m_Bootstrap.SelectedAppMode == AppMode.Combat ? s_CombatTransitionColor : s_FreeTransitionColor;
+            m_Transition.Play(color, () =>
+            {
+                m_ReturnTransition = false;
+                m_Bootstrap.ReturnToSelection();
+            });
         }
 
         GameHudUI CreateGameHud()
@@ -219,7 +209,7 @@ namespace EarthOL.ARCore
                 ? Instantiate(prefab).GetComponent<GameHudUI>()
                 : new GameObject("Game HUD UI").AddComponent<GameHudUI>();
             ui.Bind();
-            ui.BackClicked += () => { CloseStickerSkinPicker(); m_Bootstrap.ReturnToSelection(); };
+            ui.BackClicked += () => { CloseStickerSkinPicker(); ReturnWithTransition(); };
             ui.RestartClicked += () => m_Bootstrap.RestartToSelection();
             ui.ProfileClicked += OpenProfileCenter;
             ui.ScreenshotClicked += CaptureGameScreenshot;
@@ -392,10 +382,22 @@ namespace EarthOL.ARCore
             if (EarthOL.Profile.GameScreenshotStore.HideUiForCapture) return;
             if (EarthOL.Account.AccountUIController.BlocksGameUi) return;
             if (EarthOL.Profile.ProfileCenterController.BlocksGameUi || EarthOL.Profile.ScreenshotPreviewController.BlocksGameUi) return;
+            bool enterMask = m_PendingMode != null || (m_Transition != null && m_Transition.Playing && !m_ReturnTransition);
+            if (enterMask)
+            {
+                m_ModeSelect?.Show(false);
+                m_Hud?.Hide();
+                return;
+            }
+            if (m_ReturnTransition)
+            {
+                m_ModeSelect?.Hide();
+                m_Hud?.Show();
+                return;
+            }
             if (!m_Bootstrap.SessionActive)
             {
-                if (m_Bootstrap.EntryRequested) m_ModeSelect?.Hide();
-                else m_ModeSelect?.Show(m_Bootstrap.IsInitializing);
+                m_ModeSelect?.Show(m_Bootstrap.IsInitializing);
                 m_Hud?.Hide();
                 return;
             }
