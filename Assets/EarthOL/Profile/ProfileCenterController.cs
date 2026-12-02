@@ -134,6 +134,7 @@ namespace EarthOL.Profile
             // 旧预制体里没有震动按钮时，运行时兜底补一个；新预制体已内置，直接接线。
             if (m_VibrationButton == null) BuildVibrationFallback();
             if (m_VibrationButton != null) m_VibrationButton.onClick.AddListener(ToggleVibration);
+            if (m_LanguageButton == null) BuildLanguageFallback();
             if (m_LanguageButton != null) m_LanguageButton.onClick.AddListener(ToggleLanguage);
 
             if (m_Canvas != null) m_Canvas.gameObject.SetActive(false);
@@ -325,6 +326,30 @@ namespace EarthOL.Profile
                 vibrationTop = (Mathf.Max(2340f * .21f, 48f + 1080f * .29f + 28f) + 2340f * .226f + 36f) + 238f + 24f;
 
             BuildVibration((RectTransform)root, vibrationTop);
+        }
+
+        /// <summary>旧预制体没有语言按钮时的运行时兜底：放在震动开关下面。</summary>
+        void BuildLanguageFallback()
+        {
+            if (m_Canvas == null) return;
+            var root = m_Canvas.transform.Find("Root");
+            if (root == null) return;
+
+            float languageTop;
+            if (m_VibrationButton != null)
+            {
+                var vr = (RectTransform)m_VibrationButton.transform;
+                languageTop = -vr.anchoredPosition.y + vr.sizeDelta.y + 24f;
+            }
+            else
+            {
+                var intensityBlock = root.Find("Intensity") as RectTransform;
+                float vibrationTop = intensityBlock != null
+                    ? -intensityBlock.anchoredPosition.y + intensityBlock.sizeDelta.y + 24f
+                    : (Mathf.Max(2340f * .21f, 48f + 1080f * .29f + 28f) + 2340f * .226f + 36f) + 238f + 24f;
+                languageTop = vibrationTop + 120f + 24f;
+            }
+            BuildLanguage((RectTransform)root, languageTop);
         }
 
         void BuildLogout(RectTransform root)
