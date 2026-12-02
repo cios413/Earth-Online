@@ -17,22 +17,22 @@ MonoBehaviour:
   backIcon: {fileID: 0}
   skinIcon: {fileID: 0}
   buttonTextColor: {r: 1, g: 1, b: 1, a: 1}
-  backButtonText: "\u8FD4\u56DE\u9009\u62E9"
-  restartButtonText: "\u91CD\u65B0\u9009\u62E9"
-  stickerButtonText: "\u4EBA\u7269\n\u8D34\u56FE"
-  showcaseButtonText: "\u8001\u9F20\u5E72"
+  backButtonText: "Back"
+  restartButtonText: "Re-select"
+  stickerButtonText: "Person\nSticker"
+  showcaseButtonText: "Mouse Dried"
   buttonNormalColor: {r: 0.68, g: 0.75, b: 0.82, a: 1}
   stickerActiveColor: {r: 0.35, g: 0.78, b: 0.72, a: 1}
   showcaseActiveColor: {r: 0.36, g: 0.62, b: 0.8, a: 1}
-  exitShowcaseText: "\u9000\u51FA\u5C55\u793A"
-  replaceShowcaseText: "\u66FF\u6362\u80CC\u5305\u4E2D\u7684\u8001\u9F20\u5E72"
-  deleteShowcaseText: "\u5220\u9664\u8BE5\u8001\u9F20\u5E72"
+  exitShowcaseText: "Exit"
+  replaceShowcaseText: "Replace Mouse Dried"
+  deleteShowcaseText: "Delete Mouse Dried"
   toastBackgroundColor: {r: 0, g: 0, b: 0, a: 0.6}
   panelColor: {r: 0.055, g: 0.09, b: 0.13, a: 0.98}
   showcaseDimColor: {r: 0.2, g: 0.22, b: 0.24, a: 0.7}
   detectionTextColor: {r: 1, g: 1, b: 1, a: 1}
-  skinPickerTitle: "\u8D34\u56FE\u76AE\u80A4"
-  skinPickerHint: "\u7528\u4E8E\u4E4B\u540E\u751F\u6210\u7684\u8D34\u56FE"
-  skinPickerBackText: "\u8FD4\u56DE\u5F62\u53D8"
-  showcaseSidebarTitle: "\u8001\u9F20\u5E72"
-  showcaseSidebarEmptyText: "\u957F\u6309\u4EBA\u7269\u4EE5\u6293\u53D6\u8001\u9F20\u5E72"
+  skinPickerTitle: "Sticker Skin"
+  skinPickerHint: "Sticker to apply later"
+  skinPickerBackText: "Back to Deform"
+  showcaseSidebarTitle: "Mouse Dried"
+  showcaseSidebarEmptyText: "Long-press a person to grab Mouse Dried"
