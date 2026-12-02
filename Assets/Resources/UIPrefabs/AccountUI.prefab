@@ -231,7 +231,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 184, y: -374}
+  m_AnchoredPosition: {x: 251, y: -456}
   m_SizeDelta: {x: 1512, y: 1512}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4441713826485083234
@@ -1502,7 +1502,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Retry Loading Save"
+  m_Text: Retry Loading Save
 --- !u!1 &3003169156273612899
 GameObject:
   m_ObjectHideFlags: 0
@@ -1882,7 +1882,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Log Out"
+  m_Text: Log Out
 --- !u!1 &3539162341571143168
 GameObject:
   m_ObjectHideFlags: 0
@@ -2417,8 +2417,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 231, y: -970}
-  m_SizeDelta: {x: 780, y: 55}
+  m_AnchoredPosition: {x: 113.99995, y: -945}
+  m_SizeDelta: {x: 546, y: 67.2963}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &4518927110898829201
 CanvasRenderer:
@@ -2450,10 +2450,10 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 26
+    m_FontSize: 28
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
+    m_MinSize: 2
     m_MaxSize: 40
     m_Alignment: 0
     m_AlignByGeometry: 0
@@ -2461,7 +2461,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "Password must include uppercase, lowercase, digits, and symbols."
+  m_Text: Min. 8 characters, must contain uppercase, lowercase letters, numbers and
+    symbols
 --- !u!1 &4339663659756194001
 GameObject:
   m_ObjectHideFlags: 0
@@ -2996,7 +2997,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "No account? Register now"
+  m_Text: No account? Register now
 --- !u!1 &5574792194484226143
 GameObject:
   m_ObjectHideFlags: 0
@@ -3210,7 +3211,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &5404126160211245212
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3394,7 +3395,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Back to Login"
+  m_Text: Back to Login
 --- !u!1 &6001628629915671280
 GameObject:
   m_ObjectHideFlags: 0
@@ -3974,7 +3975,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8132793070020026453
 RectTransform:
   m_ObjectHideFlags: 0

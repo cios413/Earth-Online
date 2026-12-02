@@ -47,7 +47,7 @@ namespace EarthOL.BodyThrow
         Vector2 m_HipCenter;
         bool m_HeadValid;
         bool m_TorsoValid;
-        string m_Status = "Double-tap a person to select";
+        string m_Status = "Tap a person to select";
         float m_NextDiagnosticLog;
         BodyPoseResult m_Current;
         bool m_TrackingEnabled;
@@ -101,9 +101,9 @@ namespace EarthOL.BodyThrow
             ExpireParts();
 
             if (m_TrackingEnabled && Time.realtimeSinceStartup - m_LastSeenTime > PoseLostGrace)
-                ResetTracking("Person lost, double-tap to re-select");
+                ResetTracking("Person lost, tap to re-select");
             if (m_SelectionPending && Time.realtimeSinceStartup - m_SelectionStartTime > 3f)
-                ResetTracking("No reliable person found, double-tap again");
+                ResetTracking("No reliable person found, tap again");
 
             if (!m_TrackingEnabled && !m_SelectionPending) return;
             if (!m_Rig.gameObject.activeInHierarchy && !m_SelectionPending) return;
@@ -329,7 +329,7 @@ namespace EarthOL.BodyThrow
                 Debug.Log($"[Pose] 画面采样 {viewWidth}x{viewHeight} -> {width}x{height}，使用 AR 显示变换与等比补边");
                 if (resized)
                 {
-                    ResetTracking("Orientation changed, double-tap the person again");
+                    ResetTracking("Orientation changed, tap the person again");
                     return false;
                 }
             }
@@ -540,7 +540,7 @@ namespace EarthOL.BodyThrow
             if (m_Rig != null) m_Rig.HideTrackedParts();
         }
 
-        private void OnDisable() => ResetTracking("Double-tap a person to select");
+        private void OnDisable() => ResetTracking("Tap a person to select");
 
         private void OnGUI()
         {

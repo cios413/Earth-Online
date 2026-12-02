@@ -240,10 +240,10 @@ namespace EarthOL.ARCore
                 var hint = new GUIStyle(GUI.skin.label)
                 {
                     alignment = TextAnchor.MiddleCenter,
-                    fontSize = Mathf.Max(26, Mathf.RoundToInt(46f * expanded.Scale)),
+                    fontSize = Mathf.Max(34, Mathf.RoundToInt(62f * expanded.Scale)),
                     normal = { textColor = new Color(1f, .94f, .62f) }
                 };
-                GUI.Label(new Rect(0f, hintY, Screen.width, 72f), "Double-tap to select target", hint);
+                GUI.Label(new Rect(0f, hintY, Screen.width, 72f), "Tap to select target", hint);
             }
         }
 

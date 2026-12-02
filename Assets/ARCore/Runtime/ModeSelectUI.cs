@@ -23,6 +23,7 @@ namespace EarthOL.ARCore
         [SerializeField] Button m_CombatButton;
         [SerializeField] Button m_FreeButton;
         [SerializeField] Text m_Subtitle;
+        [SerializeField] Text m_Hint;
         [SerializeField] Button m_ProfileButton;
 
         public bool IsBuilt => m_Canvas != null;
@@ -79,15 +80,33 @@ namespace EarthOL.ARCore
             profileRect.pivot = new Vector2(1f, 1f);
             profileRect.anchoredPosition = new Vector2(-21f, -21f);
             profileRect.sizeDelta = new Vector2(96f, 96f);
-            var profileImage = profileGo.AddComponent<Image>();
+            // 背景：与战斗/自由 HUD 顶部按钮同色
+            var bgImage = profileGo.AddComponent<Image>();
+            bgImage.color = new Color(.68f, .75f, .82f);
+            var iconGo = new GameObject("Icon", typeof(RectTransform));
+            iconGo.transform.SetParent(profileGo.transform, false);
+            var iconImage = iconGo.AddComponent<Image>();
             var personSprite = EarthOL.Profile.ProfileArt.LoadSprite("UI/_profile/person_icon",
                 () => EarthOL.Profile.ProfileArt.PersonIcon(128, new Color(.608f, .302f, 1f, 1f), Color.white));
-            if (personSprite != null) { profileImage.sprite = personSprite; profileImage.preserveAspect = true; profileImage.color = Color.white; }
-            else profileImage.color = new Color(1f, 1f, 1f, .2f);
-            profileImage.raycastTarget = true;
+            if (personSprite != null) { iconImage.sprite = personSprite; iconImage.preserveAspect = true; iconImage.color = Color.white; }
+            else iconImage.color = new Color(1f, 1f, 1f, .2f);
+            iconImage.raycastTarget = false;
+            var iconRect = (RectTransform)iconGo.transform;
+            iconRect.anchorMin = Vector2.zero;
+            iconRect.anchorMax = Vector2.one;
+            iconRect.offsetMin = new Vector2(10f, 10f);
+            iconRect.offsetMax = new Vector2(-10f, -10f);
             m_ProfileButton = profileGo.AddComponent<Button>();
-            m_ProfileButton.targetGraphic = profileImage;
+            m_ProfileButton.targetGraphic = bgImage;
             m_ProfileButton.transition = Selectable.Transition.None;
+        }
+
+        void BuildHint(RectTransform root)
+        {
+            if (m_Hint != null || root == null) return;
+            m_Hint = EarthOL.Account.AccountUIBuilder.CreateText(root, "Hint",
+                LocalizationManager.T("Tap to select mode"), 34, Cream, TextAnchor.MiddleCenter);
+            EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_Hint.transform, -1800f, 1080f, 70f);
         }
 
         public void Bind()
@@ -98,6 +117,7 @@ namespace EarthOL.ARCore
             if (m_FreeButton != null) m_FreeButton.onClick.AddListener(() => FreeSelected?.Invoke());
             if (m_ProfileButton == null && m_Canvas != null) BuildProfileButton(m_Canvas.transform.Find("Root") as RectTransform);
             if (m_ProfileButton != null) m_ProfileButton.onClick.AddListener(() => ProfileClicked?.Invoke());
+            if (m_Hint == null && m_Canvas != null) BuildHint(m_Canvas.transform.Find("Root") as RectTransform);
         }
 
         public void Show(bool initializing)

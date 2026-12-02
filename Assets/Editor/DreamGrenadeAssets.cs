@@ -68,7 +68,7 @@ namespace EarthOL.EditorTools
                 var entries = new List<BodyProjectileCatalog.Entry>(catalog.entries);
                 var entry = entries.Find(value => value != null && value.key == "DreamGrenade");
                 if (entry == null) { entry = new BodyProjectileCatalog.Entry { key = "DreamGrenade" }; entries.Add(entry); }
-                entry.displayName = "6号 · 梦境手雷";
+                entry.displayName = "6 · Dream Grenade";
                 entry.prefab = saved.GetComponent<BodyProjectile>(); entry.preview = texture;
                 entry.slimeColor = new Color(1f,.62f,.83f);
                 catalog.entries = entries.ToArray();

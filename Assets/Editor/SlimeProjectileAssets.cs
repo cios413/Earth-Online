@@ -78,7 +78,7 @@ namespace EarthOL.EditorTools
                 var entries = new List<BodyProjectileCatalog.Entry>(catalog.entries);
                 var entry = entries.Find(value => value.key == "JellyAlien");
                 if (entry == null) { entry = new BodyProjectileCatalog.Entry { key = "JellyAlien" }; entries.Add(entry); }
-                entry.displayName = "5号 · 果冻外星人";
+                entry.displayName = "5 · Jelly Alien";
                 entry.prefab = prefab.GetComponent<BodyProjectile>(); entry.preview = thumbnail;
                 foreach (var choice in entries)
                 {
