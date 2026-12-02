@@ -1,0 +1,693 @@
+using System.Collections.Generic;
+using EarthOL.BodyThrow;
+using EarthOL.Localization;
+using EarthOL.Profile;
+using UnityEngine;
+
+namespace EarthOL.ARCore
+{
+    [DefaultExecutionOrder(10000)]
+    public sealed class ARCoreModeOverlay : MonoBehaviour
+    {
+        public static ARCoreModeOverlay Instance { get; private set; }
+        static readonly Rect[] s_NoRects = new Rect[0];
+        static readonly Color s_FreeTransitionColor = new Color(182f / 255f, 1f, 60f / 255f, 1f);   // 荧光绿 #B6FF3C
+        static readonly Color s_CombatTransitionColor = new Color(155f / 255f, 77f / 255f, 1f, 1f);  // 荧光紫 #9B4DFF
+
+        ARCoreMainSceneBootstrap m_Bootstrap;
+        Rect[] m_ButtonRects = s_NoRects;
+        Rect m_ShowcaseExitRect;
+        GameMode m_Mode = GameMode.Deform;
+        bool m_StickerSkinPickerOpen;
+        Vector2 m_SkinScroll;
+        [SerializeField] Texture2D m_AvatarIcon;
+        [SerializeField] Texture2D m_CameraIcon;
+        [SerializeField] Texture2D m_BackIcon;
+        [SerializeField] Texture2D m_SkinIcon;
+        ModeSelectUI m_ModeSelect;
+        GameHudUI m_Hud;
+        ModeTransition m_Transition;
+        SettlementUI m_Settlement;
+        ShowcaseUI m_Showcase;
+        AppMode? m_PendingMode;
+        bool m_ReturnTransition;
+
+        [Header("HUD · 顶部按钮文案与文字色")]
+        [SerializeField] Color buttonTextColor = Color.white;
+        [SerializeField] string backButtonText = "Back";
+        [SerializeField] string restartButtonText = "Re-select";
+        [SerializeField] string stickerButtonText = "Person\nSticker";
+        [SerializeField] string showcaseButtonText = "Mouse Dried";
+
+        [Header("HUD · 按钮高亮色")]
+        [SerializeField] Color buttonNormalColor = new Color(.68f, .75f, .82f);
+        [SerializeField] Color stickerActiveColor = new Color(.35f, .78f, .72f);
+        [SerializeField] Color showcaseActiveColor = new Color(.36f, .62f, .80f);
+
+        [Header("HUD · 展示弹窗文案")]
+        [SerializeField] string exitShowcaseText = "Exit";
+        [SerializeField] string replaceShowcaseText = "Replace Mouse Dried";
+        [SerializeField] string deleteShowcaseText = "Delete Mouse Dried";
+
+        [Header("HUD · 提示/面板")]
+        [SerializeField] Color toastBackgroundColor = new Color(0f, 0f, 0f, .6f);
+        [SerializeField] Color panelColor = new Color(.055f, .09f, .13f, .98f);
+        [SerializeField] Color showcaseDimColor = new Color(.20f, .22f, .24f, .70f);
+        [SerializeField] Color detectionTextColor = Color.white;
+        [SerializeField] string skinPickerTitle = "Sticker Skin";
+        [SerializeField] string skinPickerHint = "Sticker to apply later";
+        [SerializeField] string skinPickerBackText = "Back to Deform";
+        [SerializeField] string showcaseSidebarTitle = "Mouse Dried";
+        [SerializeField] string showcaseSidebarEmptyText = "Long-press a person to grab Mouse Dried";
+        bool m_ShowcaseSidebarOpen;
+        Vector2 m_ShowcaseSidebarScroll;
+        Texture2D m_ShowcaseSidebarBackground;
+        Texture2D m_StickerSkinPanelBackground;
+        bool m_SidebarDragging;
+        int m_SidebarPointer;
+        Vector2 m_SidebarLastGui;
+        Vector2 m_SidebarOrigin;
+        bool m_SidebarMoved;
+        int m_SidebarSuppressClickFrame = -1;
+
+        public bool IsStickerSkinPickerOpen => m_StickerSkinPickerOpen && m_Bootstrap != null &&
+            m_Bootstrap.SessionActive && m_Bootstrap.SelectedAppMode == AppMode.Free &&
+            m_Mode == GameMode.Sticker && !IsShowingShowcase;
+
+        public Rect StickerSkinPanelRect
+        {
+            get
+            {
+                return SidebarPanelRect(Screen.width, Screen.height, Screen.safeArea);
+            }
+        }
+
+        public static GameMode CurrentMode => Instance != null ? Instance.m_Mode : GameMode.Deform;
+        public static bool IsStickerMode => CurrentMode == GameMode.Sticker;
+        public static bool IsShowcaseMode => CurrentMode == GameMode.Showcase;
+        public static bool IsThrowMode => CurrentMode == GameMode.Throw;
+        public static bool IsProjectilePickerOpen => Instance != null && Instance.m_Bootstrap != null &&
+            Instance.m_Bootstrap.ThrowController != null && Instance.m_Bootstrap.ThrowController.IsPickerOpen;
+        public static bool IsRadialHoldOpen => IsProjectilePickerOpen;
+        public static bool WheelControlsPersonInput => Instance != null && Instance.m_Bootstrap != null &&
+            Instance.m_Bootstrap.FreeWheel != null && Instance.m_Bootstrap.FreeWheel.ControlsPersonInput;
+        public static bool WheelTapToThrowEnabled => Instance != null && Instance.m_Bootstrap != null &&
+            Instance.m_Bootstrap.FreeWheel != null && Instance.m_Bootstrap.FreeWheel.TapToThrowEnabled;
+        public static bool BlocksWorldInput => IsProjectilePickerOpen || Instance != null &&
+            Instance.m_Bootstrap != null && (!Instance.m_Bootstrap.SessionActive ||
+                Instance.m_Bootstrap.FreeWheel != null && Instance.m_Bootstrap.FreeWheel.OwnsPointer ||
+                Instance.m_Bootstrap.CombatController != null && Instance.m_Bootstrap.CombatController.BlocksInput);
+        public void BeginRadialSelection(Vector2 point) { }
+        public void UpdateRadialSelection(Vector2 point) { }
+        public void EndRadialSelection(bool canceled) { }
+
+        public static bool IsPointOnOverlay(Vector2 screenPosition)
+        {
+            if (Instance == null) return false;
+            if (BlocksWorldInput) return true;
+            var guiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+            if (Instance.m_Bootstrap != null && Instance.m_Bootstrap.FreeWheel != null &&
+                Instance.m_Bootstrap.FreeWheel.BlocksPoint(guiPoint)) return true;
+            return IsPointOnControls(screenPosition);
+        }
+
+        public static bool IsPointOnControls(Vector2 screenPosition)
+        {
+            if (Instance == null) return false;
+            var guiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+            if (Instance.m_Hud != null && Instance.m_Hud.IsOverClickable(screenPosition)) return true;
+            if (Instance.IsStickerSkinPickerOpen && Instance.StickerSkinPanelRect.Contains(guiPoint)) return true;
+            if (Instance.m_ShowcaseSidebarOpen && Instance.ShowcaseSidebarRect().Contains(guiPoint)) return true;
+            foreach (var rect in Instance.m_ButtonRects) if (rect.Contains(guiPoint)) return true;
+            if (Instance.m_Bootstrap != null && Instance.m_Bootstrap.CombatController != null &&
+                Instance.m_Bootstrap.CombatController.IsPointOnControls(guiPoint)) return true;
+            return false;
+        }
+
+        public static bool IsShowcaseExitPoint(Vector2 screenPosition)
+        {
+            if (Instance == null || !Instance.IsShowingShowcase) return false;
+            var guiPoint = new Vector2(screenPosition.x, Screen.height - screenPosition.y);
+            return Instance.m_ShowcaseExitRect.Contains(guiPoint);
+        }
+
+        public bool IsShowingShowcase => m_Bootstrap != null && m_Bootstrap.ShowcaseController != null &&
+            m_Bootstrap.ShowcaseController.IsPresenting;
+
+        public void Configure(ARCoreMainSceneBootstrap bootstrap)
+        {
+            Instance = this;
+            m_Bootstrap = bootstrap;
+            ApplyConfig(Resources.Load<OverlayHudConfig>("Config/OverlayHud"));
+            m_ModeSelect = CreateModeSelect();
+            m_Hud = CreateGameHud();
+            m_Transition = gameObject.AddComponent<ModeTransition>();
+            m_Settlement = CreateSettlement();
+            m_Showcase = CreateShowcase();
+        }
+
+        ModeSelectUI CreateModeSelect()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/ModeSelect");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<ModeSelectUI>()
+                : new GameObject("Mode Select UI").AddComponent<ModeSelectUI>();
+            ui.Bind();
+            ui.CombatSelected += () => EnterMode(AppMode.Combat);
+            ui.FreeSelected += () => EnterMode(AppMode.Free);
+            ui.ProfileClicked += OpenProfileCenter;
+            return ui;
+        }
+
+        /// <summary>选择模式：后台先切到战斗/自由，模式选择继续显示作为遮罩，加载完成后转场盖过去。</summary>
+        void EnterMode(AppMode mode)
+        {
+            if (m_Bootstrap == null || m_Bootstrap.SessionActive || m_PendingMode != null || m_ReturnTransition) return;
+            m_PendingMode = mode;
+            m_Bootstrap.EnterApp(mode);
+        }
+
+        void PlayCoverTransition(AppMode mode)
+        {
+            if (m_Transition == null || m_Transition.Playing) return;
+            var color = mode == AppMode.Combat ? s_CombatTransitionColor : s_FreeTransitionColor;
+            m_Transition.Play(color, () => { });
+        }
+
+        void UpdatePendingTransition()
+        {
+            if (m_PendingMode == null || m_Bootstrap == null) return;
+            if (m_Bootstrap.IsInitializing || !m_Bootstrap.RuntimeReady) return;
+            var mode = m_PendingMode.Value;
+            m_PendingMode = null;
+            PlayCoverTransition(mode);
+        }
+
+        /// <summary>从战斗/自由返回模式选择：先转场盖住 HUD，再切回模式选择。</summary>
+        void ReturnWithTransition()
+        {
+            if (m_Bootstrap == null || m_PendingMode != null || m_ReturnTransition) return;
+            if (m_Transition == null || m_Transition.Playing) return;
+            m_ReturnTransition = true;
+            var color = m_Bootstrap.SelectedAppMode == AppMode.Combat ? s_CombatTransitionColor : s_FreeTransitionColor;
+            m_Transition.Play(color, () =>
+            {
+                m_ReturnTransition = false;
+                m_Bootstrap.ReturnToSelection();
+            });
+        }
+
+        GameHudUI CreateGameHud()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/GameHud");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<GameHudUI>()
+                : new GameObject("Game HUD UI").AddComponent<GameHudUI>();
+            ui.Bind();
+            ui.BackClicked += () => { CloseStickerSkinPicker(); ReturnWithTransition(); };
+            ui.RestartClicked += () => m_Bootstrap.RestartToSelection();
+            ui.ProfileClicked += OpenProfileCenter;
+            ui.ScreenshotClicked += CaptureGameScreenshot;
+            ui.StickerClicked += ToggleStickerSkinPicker;
+            ui.ShowcaseClicked += ToggleShowcaseSidebar;
+            ui.Hide();
+            return ui;
+        }
+
+        SettlementUI CreateSettlement()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/Settlement");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<SettlementUI>()
+                : new GameObject("Settlement UI").AddComponent<SettlementUI>();
+            ui.Bind();
+            ui.RestartClicked += () =>
+            {
+                ui.Hide();
+                m_Bootstrap?.CombatController?.RestartOrContinue();
+            };
+            ui.Hide();
+            return ui;
+        }
+
+        public void WireSettlement()
+        {
+            if (m_Settlement != null && m_Bootstrap != null && m_Bootstrap.CombatController != null)
+                m_Bootstrap.CombatController.ResultReady += m_Settlement.Show;
+        }
+
+        ShowcaseUI CreateShowcase()
+        {
+            var prefab = Resources.Load<GameObject>("UIPrefabs/Showcase");
+            var ui = prefab != null
+                ? Instantiate(prefab).GetComponent<ShowcaseUI>()
+                : new GameObject("Showcase UI").AddComponent<ShowcaseUI>();
+            ui.Bind();
+            ui.ExitClicked += () => m_Bootstrap?.ShowcaseController?.ExitPresentation();
+            ui.ReplaceClicked += () =>
+            {
+                m_Bootstrap?.ShowcaseController?.PromoteCurrentToLatest();
+                ShowToast("Replaced Mouse Dried in backpack");
+            };
+            ui.DeleteClicked += () =>
+            {
+                m_Bootstrap?.ShowcaseController?.RemoveCurrentEntry();
+                m_Bootstrap?.ShowcaseController?.ExitPresentation();
+            };
+            ui.Hide();
+            return ui;
+        }
+
+        void ApplyConfig(OverlayHudConfig config)
+        {
+            if (config == null) return;
+            m_AvatarIcon = config.avatarIcon;
+            m_CameraIcon = config.cameraIcon;
+            m_BackIcon = config.backIcon;
+            m_SkinIcon = config.skinIcon;
+            buttonTextColor = config.buttonTextColor;
+            backButtonText = config.backButtonText;
+            restartButtonText = config.restartButtonText;
+            stickerButtonText = config.stickerButtonText;
+            showcaseButtonText = config.showcaseButtonText;
+            buttonNormalColor = config.buttonNormalColor;
+            stickerActiveColor = config.stickerActiveColor;
+            showcaseActiveColor = config.showcaseActiveColor;
+            exitShowcaseText = config.exitShowcaseText;
+            replaceShowcaseText = config.replaceShowcaseText;
+            deleteShowcaseText = config.deleteShowcaseText;
+            toastBackgroundColor = config.toastBackgroundColor;
+            panelColor = config.panelColor;
+            showcaseDimColor = config.showcaseDimColor;
+            detectionTextColor = config.detectionTextColor;
+            skinPickerTitle = config.skinPickerTitle;
+            skinPickerHint = config.skinPickerHint;
+            skinPickerBackText = config.skinPickerBackText;
+            showcaseSidebarTitle = config.showcaseSidebarTitle;
+            showcaseSidebarEmptyText = config.showcaseSidebarEmptyText;
+        }
+
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        public void SelectFeature(GameMode mode) => Apply(mode);
+
+        public void ToggleStickerSkinPicker()
+        {
+            if (m_Bootstrap == null || !m_Bootstrap.SessionActive || m_Bootstrap.SelectedAppMode != AppMode.Free) return;
+            if (IsStickerSkinPickerOpen) { CloseSidebarFeature(); return; }
+            Apply(GameMode.Sticker);
+            m_StickerSkinPickerOpen = true;
+            m_SkinScroll = Vector2.zero;
+        }
+
+        public bool SelectStickerSkin(string skinId)
+        {
+            if (!IsStickerSkinPickerOpen || !m_Bootstrap.CartoonCanvas.ApplySkinToSelected(skinId)) return false;
+            m_Bootstrap.ClickController.ResetInput();
+            return true;
+        }
+
+        public void CloseStickerSkinPicker() => m_StickerSkinPickerOpen = false;
+
+        void CloseSidebarFeature()
+        {
+            if (IsShowingShowcase) m_Bootstrap.ShowcaseController.ExitPresentation();
+            m_StickerSkinPickerOpen = m_ShowcaseSidebarOpen = false;
+            m_SidebarDragging = m_SidebarMoved = false;
+            Apply(GameMode.Deform);
+        }
+
+        void Apply(GameMode mode)
+        {
+            if (mode != GameMode.Showcase && IsShowingShowcase) m_Bootstrap.ShowcaseController.ExitPresentation();
+            if (mode != GameMode.Sticker) CloseStickerSkinPicker();
+            if (mode != GameMode.Showcase) m_ShowcaseSidebarOpen = false;
+            m_Mode = mode;
+            m_Bootstrap?.SetMode(mode);
+        }
+
+        void Update()
+        {
+            if (m_Bootstrap != null) UpdatePendingTransition();
+            if (m_Bootstrap == null || !m_Bootstrap.SessionActive) return;
+            UpdateSidebarScroll();
+#if ENABLE_INPUT_SYSTEM
+            var keyboard = UnityEngine.InputSystem.Keyboard.current;
+            if (keyboard != null)
+            {
+                if (keyboard.digit1Key.wasPressedThisFrame) Apply(GameMode.Deform);
+                else if (keyboard.digit3Key.wasPressedThisFrame) Apply(GameMode.Showcase);
+            }
+#endif
+        }
+
+        void UpdateSidebarScroll()
+        {
+            if (BodyPointerFrame.TryRead(out var frame)) ProcessSidebarPointer(frame);
+            else m_SidebarDragging = false;
+        }
+
+        public void ProcessSidebarPointer(BodyPointerFrame frame)
+        {
+            bool skin = IsStickerSkinPickerOpen;
+            bool showcase = m_ShowcaseSidebarOpen && !IsShowingShowcase;
+            if (!skin && !showcase) { m_SidebarDragging = false; return; }
+            Rect list = SidebarListRect(StickerSkinPanelRect);
+            Vector2 gui = new Vector2(frame.position.x, Screen.height - frame.position.y);
+            if (frame.down)
+            {
+                m_SidebarMoved = false;
+                m_SidebarDragging = list.Contains(gui);
+                m_SidebarPointer = frame.id;
+                m_SidebarLastGui = m_SidebarOrigin = gui;
+                return;
+            }
+            if (!m_SidebarDragging || frame.id != m_SidebarPointer) return;
+            m_SidebarMoved |= Vector2.Distance(gui, m_SidebarOrigin) > 10f;
+            if (frame.canceled || frame.released)
+            {
+                if (m_SidebarMoved || frame.canceled) m_SidebarSuppressClickFrame = Time.frameCount;
+                m_SidebarDragging = false;
+                return;
+            }
+            float dy = m_SidebarLastGui.y - gui.y;
+            m_SidebarLastGui = gui;
+            if (!frame.held || !m_SidebarMoved) return;
+            int count = skin ? m_Bootstrap.CartoonCanvas.SkinCatalog?.entries?.Length ?? 0 : m_Bootstrap.ShowcaseController.Entries.Count;
+            float contentHeight = count * (SidebarCellSize(list) + SidebarGap(StickerSkinPanelRect));
+            if (skin) m_SkinScroll.y = Mathf.Clamp(m_SkinScroll.y + dy, 0, Mathf.Max(0, contentHeight - list.height));
+            else m_ShowcaseSidebarScroll.y = Mathf.Clamp(m_ShowcaseSidebarScroll.y + dy, 0, Mathf.Max(0, contentHeight - list.height));
+        }
+
+        public void ToggleShowcaseSidebar()
+        {
+            if (m_Bootstrap == null || !m_Bootstrap.SessionActive || m_Bootstrap.SelectedAppMode != AppMode.Free) return;
+            if (m_ShowcaseSidebarOpen || IsShowingShowcase) { CloseSidebarFeature(); return; }
+            Apply(GameMode.Showcase);
+            m_ShowcaseSidebarOpen = true;
+            m_ShowcaseSidebarScroll = Vector2.zero;
+        }
+
+        void ShowToast(string message) => m_Hud?.ShowToast(LocalizationManager.T(message));
+
+        void OnGUI()
+        {
+            if (m_Bootstrap == null) return;
+            if (EarthOL.Profile.GameScreenshotStore.HideUiForCapture) return;
+            if (EarthOL.Account.AccountUIController.BlocksGameUi) return;
+            if (EarthOL.Profile.ProfileCenterController.BlocksGameUi || EarthOL.Profile.ScreenshotPreviewController.BlocksGameUi) return;
+            bool enterMask = m_PendingMode != null || (m_Transition != null && m_Transition.Playing && !m_ReturnTransition);
+            if (enterMask)
+            {
+                m_ModeSelect?.Show(false);
+                m_Hud?.Hide();
+                return;
+            }
+            if (m_ReturnTransition)
+            {
+                m_ModeSelect?.Hide();
+                m_Hud?.Show();
+                return;
+            }
+            if (!m_Bootstrap.SessionActive)
+            {
+                m_ModeSelect?.Show(m_Bootstrap.IsInitializing);
+                m_Hud?.Hide();
+                return;
+            }
+            m_ModeSelect?.Hide();
+            m_Hud?.Show();
+            m_Hud?.SetMode(m_Bootstrap.SelectedAppMode);
+            m_Hud?.SetStickerActive(m_Mode == GameMode.Sticker);
+            m_Hud?.SetShowcaseActive(m_ShowcaseSidebarOpen || IsShowingShowcase);
+
+            bool presenting = IsShowingShowcase;
+            if (presenting) m_Showcase?.Show(); else m_Showcase?.Hide();
+            if (!m_Bootstrap.SessionActive) return;
+            if (presenting) DrawShowcaseModel();
+            else UpdateDetectionStatus();
+
+            // 结算（uGUI 覆盖层）显示时，隐藏 IMGUI 的转盘/锁定框/血条/投掷预览，避免它们盖在结算上面。
+            bool settlementShowing = m_Bootstrap.CombatController != null && m_Bootstrap.CombatController.BlocksInput;
+            if (!settlementShowing)
+            {
+                m_Bootstrap.FreeWheel.Draw();
+                if (IsStickerSkinPickerOpen) DrawStickerSkinPicker();
+                DrawShowcaseSidebar();
+                m_Bootstrap.CombatController?.DrawOverlay(presenting);
+            }
+        }
+
+        void DrawPresentingButtons(bool presenting)
+        {
+            m_ShowcaseExitRect = default;
+            if (!presenting) { m_ButtonRects = s_NoRects; return; }
+
+            float scale = Mathf.Min(Screen.width / 1260f, Screen.height / 2732f);
+            float pad = Mathf.Max(10f, 24f * scale);
+            float height = Mathf.Max(44f, 76f * scale);
+            float width = Mathf.Max(100f, 176f * scale);
+            Rect safe = Screen.safeArea;
+            var style = new GUIStyle(GUI.skin.button) { fontSize = Mathf.Max(14, Mathf.RoundToInt(25f * scale)), wordWrap = true,
+                font = Resources.Load<Font>("Fonts/JT171") };
+            var rects = new List<Rect>(6);
+
+            float replaceWidth = Mathf.Max(280f, 390f * scale);
+            Rect preview = m_Bootstrap.ShowcaseController.PreviewRect;
+            float exitY = preview.yMax + pad;
+            float buttonsTotal = height * 3f + pad * 2f;
+            float maxY = Screen.height - buttonsTotal - Mathf.Max(pad, safe.yMin + pad);
+            if (exitY > maxY) exitY = Mathf.Max(preview.yMin + pad, maxY);
+            m_ShowcaseExitRect = new Rect((Screen.width - width) * .5f, exitY, width, height);
+            rects.Add(m_ShowcaseExitRect);
+            if (GUI.Button(m_ShowcaseExitRect, exitShowcaseText, style)) m_Bootstrap.ShowcaseController.ExitPresentation();
+            var replaceRect = new Rect((Screen.width - replaceWidth) * .5f, m_ShowcaseExitRect.yMax + pad * .5f, replaceWidth, height);
+            rects.Add(replaceRect);
+            if (GUI.Button(replaceRect, replaceShowcaseText, style))
+            {
+                m_Bootstrap.ShowcaseController.PromoteCurrentToLatest();
+                ShowToast("Replaced Mouse Dried in backpack");
+            }
+            var deleteRect = new Rect((Screen.width - replaceWidth) * .5f, replaceRect.yMax + pad * .5f, replaceWidth, height);
+            rects.Add(deleteRect);
+            if (GUI.Button(deleteRect, deleteShowcaseText, style))
+            {
+                m_Bootstrap.ShowcaseController.RemoveCurrentEntry();
+                m_Bootstrap.ShowcaseController.ExitPresentation();
+            }
+            m_ButtonRects = rects.ToArray();
+        }
+
+        void EnsureTopIcons()
+        {
+            if (m_AvatarIcon == null)
+                m_AvatarIcon = EarthOL.Profile.ProfileArt.PersonIcon(128, new Color(0.608f, 0.302f, 1f, 1f), Color.white);
+            if (m_CameraIcon == null) m_CameraIcon = Resources.Load<Texture2D>("UI/btn-shot");
+            if (m_CameraIcon == null) m_CameraIcon = EarthOL.Profile.ProfileArt.CameraIcon(128, new Color(0.906f, 0.216f, 0.369f, 1f), Color.white);
+            if (m_BackIcon == null) m_BackIcon = Resources.Load<Texture2D>("UI/btn-back");
+        }
+
+        void OpenProfileCenter()
+        {
+            var profile = m_Bootstrap != null ? m_Bootstrap.ProfileCenter : null;
+            if (profile != null) profile.Show();
+        }
+
+        void CaptureGameScreenshot()
+        {
+            var store = m_Bootstrap != null ? m_Bootstrap.ScreenshotStore : null;
+            if (store == null)
+            {
+                ShowToast("Screenshot failed");
+                return;
+            }
+            store.Capture((ok, entry) => ShowToast(ok ? "Screenshot saved" : "Screenshot failed"));
+        }
+
+        void DrawStickerSkinPicker()
+        {
+            Rect panel = StickerSkinPanelRect;
+            float gap = SidebarGap(panel);
+            Color previous = GUI.color;
+            if (m_StickerSkinPanelBackground == null)
+            {
+                m_StickerSkinPanelBackground = Resources.Load<Texture2D>("UI/资源 53");
+                if (m_StickerSkinPanelBackground == null)
+                {
+                    var sprite = Resources.Load<Sprite>("UI/资源 53");
+                    if (sprite != null) m_StickerSkinPanelBackground = sprite.texture;
+                }
+            }
+            if (m_StickerSkinPanelBackground != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(panel, m_StickerSkinPanelBackground, ScaleMode.StretchToFill);
+            }
+            else
+            {
+                GUI.color = panelColor;
+                GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            }
+            GUI.color = previous;
+            DrawSidebarTitle(panel, skinPickerTitle);
+
+            var catalog = m_Bootstrap.CartoonCanvas.SkinCatalog;
+            var skins = catalog != null ? catalog.entries : null;
+            Rect list = SidebarListRect(panel);
+            float rowHeight = SidebarCellSize(list);
+            int count = skins != null ? skins.Length : 0;
+            m_SkinScroll = GUI.BeginScrollView(list, m_SkinScroll, new Rect(0, 0, list.width - 18f, count * (rowHeight + gap)));
+            string selected = null;
+            for (int i = 0; i < count; i++)
+            {
+                var skin = skins[i];
+                if (skin == null) continue;
+                Rect row = new Rect(0, i * (rowHeight + gap), list.width - 18f, rowHeight);
+                bool current = m_Bootstrap.CartoonCanvas.SelectedSkinId == skin.id;
+                GUI.color = skin.Available ? current ? new Color(.16f, .50f, .46f) : new Color(.16f, .22f, .29f)
+                    : new Color(.12f, .15f, .19f);
+                GUI.DrawTexture(row, Texture2D.whiteTexture); GUI.color = previous;
+                bool wasEnabled = GUI.enabled;
+                GUI.enabled = wasEnabled && skin.Available && !m_SidebarMoved && m_SidebarSuppressClickFrame != Time.frameCount;
+                if (GUI.Button(row, GUIContent.none, GUIStyle.none)) selected = skin.id;
+                GUI.enabled = wasEnabled;
+                Rect icon = new Rect(row.x + gap, row.y + gap, row.width - gap * 2, row.height - gap * 2);
+                if (skin.headArtwork != null)
+                {
+                    var sprite = skin.headArtwork; var uv = sprite.textureRect;
+                    uv = new Rect(uv.x / sprite.texture.width, uv.y / sprite.texture.height,
+                        uv.width / sprite.texture.width, uv.height / sprite.texture.height);
+                    GUI.DrawTextureWithTexCoords(icon, sprite.texture, uv);
+                }
+            }
+            GUI.EndScrollView();
+            if (selected != null) SelectStickerSkin(selected);
+        }
+
+        void DrawShowcaseSidebar()
+        {
+            if (!m_ShowcaseSidebarOpen || m_Bootstrap == null || m_Bootstrap.ShowcaseController == null || IsShowingShowcase)
+                return;
+            var entries = m_Bootstrap.ShowcaseController.Entries;
+            Rect panel = ShowcaseSidebarRect();
+            Color previous = GUI.color;
+            if (m_ShowcaseSidebarBackground == null)
+            {
+                m_ShowcaseSidebarBackground = Resources.Load<Texture2D>("UI/资源 52");
+                if (m_ShowcaseSidebarBackground == null)
+                {
+                    var sprite = Resources.Load<Sprite>("UI/资源 52");
+                    if (sprite != null) m_ShowcaseSidebarBackground = sprite.texture;
+                }
+            }
+            if (m_ShowcaseSidebarBackground != null)
+            {
+                GUI.color = Color.white;
+                GUI.DrawTexture(panel, m_ShowcaseSidebarBackground, ScaleMode.StretchToFill);
+            }
+            else
+            {
+                GUI.color = panelColor;
+                GUI.DrawTexture(panel, Texture2D.whiteTexture);
+            }
+            GUI.color = previous;
+            float gap = SidebarGap(panel);
+            DrawSidebarTitle(panel, showcaseSidebarTitle);
+            Rect list = SidebarListRect(panel);
+
+            if (entries == null || entries.Count == 0)
+            {
+                var empty = new GUIStyle(GUI.skin.label)
+                {
+                    fontSize = Mathf.Max(12, Mathf.RoundToInt(panel.width * .085f)),
+                    font = Resources.Load<Font>("Fonts/JT171"),
+                    alignment = TextAnchor.MiddleCenter,
+                    wordWrap = true,
+                    normal = { textColor = Color.white }
+                };
+                GUI.Label(list, LocalizationManager.T(showcaseSidebarEmptyText), empty);
+                return;
+            }
+
+            float cell = SidebarCellSize(list);
+            m_ShowcaseSidebarScroll = GUI.BeginScrollView(list, m_ShowcaseSidebarScroll,
+                new Rect(0f, 0f, list.width - 18f, entries.Count * (cell + gap)));
+            int clicked = -1;
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                if (entry == null) continue;
+                Rect cellRect = new Rect(0f, i * (cell + gap), cell, cell);
+                GUI.color = new Color(.16f, .22f, .29f);
+                GUI.DrawTexture(cellRect, Texture2D.whiteTexture);
+                GUI.color = previous;
+                if (entry.Preview != null) GUI.DrawTexture(cellRect, entry.Preview, ScaleMode.ScaleToFit, true);
+                bool wasEnabled = GUI.enabled;
+                GUI.enabled = wasEnabled && !m_SidebarMoved && m_SidebarSuppressClickFrame != Time.frameCount;
+                if (GUI.Button(cellRect, GUIContent.none, GUIStyle.none)) clicked = i;
+                GUI.enabled = wasEnabled;
+            }
+            GUI.EndScrollView();
+            if (clicked >= 0 && clicked < entries.Count)
+            {
+                m_Bootstrap.ShowcaseController.BeginShowcase(entries[clicked]);
+            }
+        }
+
+        Rect ShowcaseSidebarRect() => StickerSkinPanelRect;
+
+        public static Rect SidebarPanelRect(float widthPixels, float heightPixels, Rect safeArea)
+        {
+            float scale = Mathf.Min(widthPixels / 1260f, heightPixels / 2732f);
+            float pad = Mathf.Max(10f, 24f * scale);
+            float side = Mathf.Max(68f, 106f * scale);
+            float right = Mathf.Min(widthPixels - pad, safeArea.xMax - pad) - side - pad;
+            float width = Mathf.Min(Mathf.Max(200f, widthPixels * .30f), right - pad) * .5f;
+            float height = Mathf.Min(Mathf.Max(500f, 1100f * scale), Mathf.Min(heightPixels * .90f, safeArea.height - pad * 2f));
+            float top = Mathf.Clamp(heightPixels * .43f - side * 2f - pad,
+                heightPixels - safeArea.yMax + pad, heightPixels - safeArea.yMin - height - pad);
+            return new Rect(Mathf.Max(pad, right - width), top, width, height);
+        }
+
+        static float SidebarGap(Rect panel) => Mathf.Max(6f, panel.width * .06f);
+        public static Rect SidebarListRect(Rect panel)
+        {
+            float gap = SidebarGap(panel), header = Mathf.Max(48f, panel.width * .42f);
+            return new Rect(panel.x + gap, panel.y + header + gap * 2f, panel.width - gap * 2f, panel.height - header - gap * 3f);
+        }
+        static float SidebarCellSize(Rect list) => Mathf.Max(1f, list.width - 18f);
+
+        void DrawSidebarTitle(Rect panel, string text)
+        {
+            float gap = SidebarGap(panel);
+            var style = new GUIStyle(GUI.skin.label)
+            {
+                font = Resources.Load<Font>("Fonts/JT171"), fontSize = Mathf.Clamp(Mathf.RoundToInt(panel.width * .10f), 16, 20),
+                alignment = TextAnchor.MiddleCenter, wordWrap = true, normal = { textColor = buttonTextColor }
+            };
+            GUI.Label(new Rect(panel.x + gap, panel.y + gap, panel.width - 2f * gap, Mathf.Max(48f, panel.width * .42f)),
+                LocalizationManager.T(LocalizationManager.ToEnglish(text)), style);
+        }
+
+        void UpdateDetectionStatus()
+        {
+            m_Hud?.SetDetectionStatus(string.Empty);
+        }
+
+        void DrawShowcaseBackground()
+        {
+            Color previous = GUI.color;
+            GUI.color = showcaseDimColor;
+            GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+            GUI.color = previous;
+        }
+
+        void DrawShowcaseModel()
+        {
+            Texture preview = m_Bootstrap.ShowcaseController.PreviewTexture;
+            if (preview == null) return;
+            var rect = m_Bootstrap.ShowcaseController.PreviewRect;
+            GUI.DrawTexture(rect, preview, ScaleMode.ScaleToFit, true);
+        }
+    }
+}
