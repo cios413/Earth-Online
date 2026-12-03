@@ -845,7 +845,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5f31"
+  m_Text: "Weak"
 --- !u!1 &2875627041546331711
 GameObject:
   m_ObjectHideFlags: 0
@@ -1045,7 +1045,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u4e2d"
+  m_Text: "Medium"
 --- !u!1 &3105784301501180285
 GameObject:
   m_ObjectHideFlags: 0
@@ -1614,7 +1614,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5f3a"
+  m_Text: "Strong"
 --- !u!1 &3975058719044339798
 GameObject:
   m_ObjectHideFlags: 0
@@ -2222,7 +2222,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u6682\u65e0\u622a\u56fe\n\u70b9\u51fbAR\u754c\u9762\u53f3\u4e0a\u89d2\u76f8\u673a\u6309\u94ae\u622a\u56fe"
+  m_Text: "No screenshots yet\nTap the camera button to capture"
 --- !u!1 &6764979383878945934
 GameObject:
   m_ObjectHideFlags: 0
