@@ -173,30 +173,58 @@ namespace EarthOL.Combat
                 // A sibling of the AR camera follows XR-origin adjustments, but never device motion.
                 m_WorldRoot.SetParent(m_Camera.transform.parent, false);
             }
-            Material material = m_Showcase.CreateWorldModelMaterial(layers.BodyTexture);
-            if (material == null) throw new InvalidOperationException("Mouse Dried shader is unavailable.");
             Material shellMaterial;
             try { shellMaterial = m_Showcase.CreateWorldShellMaterial(layers.ShellTexture); }
-            catch { DestroyOwned(material); throw; }
+            catch { throw; }
             var model = new GameObject("Defeated person " + capture.personId + " round " + capture.token);
             var assets = model.AddComponent<CombatRemainsAssets>();
-            assets.Initialize(layers, material, shellMaterial);
+            assets.Initialize(layers, null, shellMaterial);
             model.transform.SetParent(m_WorldRoot, false);
             model.transform.SetPositionAndRotation(capture.pose.position, capture.pose.rotation);
-            model.transform.localScale = Vector3.one * .8f;
-            model.AddComponent<MeshFilter>().sharedMesh = layers.BodyMesh;
-            var renderer = model.AddComponent<MeshRenderer>();
-            renderer.sharedMaterials = new[] { material, material };
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-            var shell = new GameObject("Transparent jelly skin");
-            shell.transform.SetParent(model.transform, false);
-            shell.AddComponent<MeshFilter>().sharedMesh = layers.ShellMesh;
-            var shellRenderer = shell.AddComponent<MeshRenderer>();
-            shellRenderer.sharedMaterials = new[] { shellMaterial, shellMaterial };
-            shellRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            shellRenderer.receiveShadows = false;
+            model.transform.localScale = Vector3.one * .5f;
+
+            // 只留皮肤（ShellMesh），去掉人形（BodyMesh），缩小放在墓碑旁
+            var skin = new GameObject("Skin");
+            skin.transform.SetParent(model.transform, false);
+            skin.transform.localPosition = new Vector3(.55f, 0f, 0f);
+            skin.AddComponent<MeshFilter>().sharedMesh = layers.ShellMesh;
+            var skinRenderer = skin.AddComponent<MeshRenderer>();
+            skinRenderer.sharedMaterials = new[] { shellMaterial, shellMaterial };
+            skinRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            skinRenderer.receiveShadows = false;
+
+            // 世界空间墓碑（留在原地，不跟屏幕走）
+            var graveMesh = EarthOL.BodyThrow.CartoonGravestone.BuildWorldMesh(
+                capture.personId ^ capture.token, .55f, 1.0f, out var graveColor);
+            var gravestone = new GameObject("World Gravestone");
+            gravestone.transform.SetParent(model.transform, false);
+            gravestone.transform.localPosition = new Vector3(0f, 0f, .02f);
+            gravestone.AddComponent<MeshFilter>().sharedMesh = graveMesh;
+            var graveRenderer = gravestone.AddComponent<MeshRenderer>();
+            Shader graveShader = Shader.Find("Unlit/Color");
+            if (graveShader == null) graveShader = Shader.Find("Sprites/Default");
+            if (graveShader == null) graveShader = shellMaterial.shader;
+            var graveMaterial = new Material(graveShader);
+            if (graveMaterial.HasProperty("_Color")) graveMaterial.SetColor("_Color", graveColor);
+            if (graveMaterial.HasProperty("_MainTex")) graveMaterial.mainTexture = Texture2D.whiteTexture;
+            graveRenderer.sharedMaterial = graveMaterial;
+            graveRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            graveRenderer.receiveShadows = false;
+            assets.SetGravestone(graveMesh, graveMaterial);
+
             m_Models.Add(model);
+        }
+
+        /// <summary>只清除墓碑和尸体（世界模型），不影响会话/识别。</summary>
+        public void ClearGravestones()
+        {
+            foreach (var model in m_Models)
+            {
+                if (model == null) continue;
+                model.GetComponent<CombatRemainsAssets>()?.Release();
+                DestroyOwned(model);
+            }
+            m_Models.Clear();
         }
 
         public void Clear()

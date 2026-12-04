@@ -101,9 +101,10 @@ namespace EarthOL.ARCore
             CombatRemains = gameObject.AddComponent<CombatRemainsController>();
             CombatRemains.Configure(ARCamera, PersonTracking, DetectionManager, DistanceEstimator, ShowcaseController, CartoonCanvas);
             FreeShowcasePlacement = gameObject.AddComponent<ShowcaseWorldPlacementController>();
-            FreeShowcasePlacement.Configure(ARCamera, PersonTracking, DistanceEstimator, ShowcaseController);
+            FreeShowcasePlacement.Configure(ARCamera, PersonTracking, DetectionManager, DistanceEstimator, ShowcaseController);
             m_Overlay.WireSettlement();
             CartoonCanvas.PersonStickerDisplayed += OnPersonStickerDisplayed;
+            CartoonCanvas.Cleared += () => { if (CombatRemains != null) CombatRemains.ClearGravestones(); };
             CombatController.Defeated += OnPersonDefeated;
             CombatController.RoundRestarted += OnRoundRestarted;
             CombatController.ContinueOtherPersons += OnContinueOtherPersons;
@@ -151,6 +152,7 @@ namespace EarthOL.ARCore
             FreeShowcasePlacement.BeginSession(SelectedAppMode == AppMode.Free, SessionVersion);
             if (SelectedAppMode == AppMode.Combat) ThrowController.SelectProjectile(0);
             CartoonCanvas.DrawPersonMarkers = false;
+            CartoonCanvas.SetGravestoneControlsVisible(SelectedAppMode == AppMode.Combat);
             m_Overlay.SelectFeature(GameMode.Deform);
             FreeWheel.SetExpanded(false);
             ShowcaseController.SetInteractionEnabled(SelectedAppMode == AppMode.Combat || CurrentMode == GameMode.Showcase);
@@ -163,6 +165,8 @@ namespace EarthOL.ARCore
             if (!RuntimeReady || IsInitializing) return;
             SessionActive = false;
             m_EntryRequested = false;
+            CartoonCanvas?.SetGravestoneControlsVisible(false);
+            CartoonCanvas?.ClearGravestones();
             SessionVersion++;
             DetectionManager.StopDetection();
             PersonTracking.ClearPeople();
@@ -294,6 +298,7 @@ namespace EarthOL.ARCore
             if (SessionActive && SelectedAppMode == AppMode.Combat && PersonTracking.Find(round.PersonId) != null &&
                 !CartoonCanvas.IsPersonActivated(round.PersonId))
                 CartoonCanvas.ActivatePerson(round.PersonId, PersonStickerSkinCatalog.DefaultSkinId);
+            CartoonCanvas.ShowGravestone(round.PersonId);
             if (CartoonCanvas.IsPersonStickerVisible(round.PersonId)) OnPersonStickerDisplayed(round.PersonId);
         }
 

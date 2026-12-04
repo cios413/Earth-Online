@@ -26,6 +26,8 @@ namespace EarthOL.BodyThrow
         JellySkeletonPalette m_Palette;
         bool m_JellyAntennae;
         bool m_HideSkeleton;
+        float m_LastPersonHeight;
+        bool m_Defeated;
 
         public int PersonId { get; private set; }
         public JellySkeletonPalette Palette => m_Palette;
@@ -107,6 +109,7 @@ namespace EarthOL.BodyThrow
             if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, boxCenterScreen, null, out var origin))
                 return;
             m_Root.anchoredPosition = origin;
+            m_LastPersonHeight = pose.screenRect.height * camera.pixelHeight / Mathf.Max(.01f, canvasScale);
             bool mirror = ResolveMirror(pose.facing);
             // Mirror artwork as one rig; compensate all local coordinates so the
             // reflected artwork still lands on the same measured screen joints.
@@ -217,6 +220,14 @@ namespace EarthOL.BodyThrow
             return RectTransformUtility.ScreenPointToLocalPointInRectangle(canvas, screen, null, out local);
         }
 
+        public CartoonGravestone CreateGravestone(RectTransform graveyardRoot)
+        {
+            if (m_Defeated) return null;
+            m_Defeated = true;
+            SetVisible(false);
+            // 墓碑改为世界空间（见 CombatRemainsController.PlaceModel），屏幕空间不再创建
+            return null;
+        }
         public void SetVisible(bool visible)
         {
             if (m_Head != null) m_Head.SetVisible(visible);

@@ -9,15 +9,27 @@ namespace EarthOL.BodyThrow
 
         public void ConfigureWorldPlacement(ShowcaseWorldPlacementController placement) => m_WorldPlacement = placement;
 
-        void CaptureWorldPlacementTarget(int personId) => m_WorldPlacementTarget = m_WorldPlacement?.CaptureTarget(personId);
+        void ReleaseWorldPlacementTarget()
+        {
+            m_WorldPlacementTarget?.ReleasePhoto();
+            m_WorldPlacementTarget = null;
+        }
+
+        void CaptureWorldPlacementTarget(int personId)
+        {
+            ReleaseWorldPlacementTarget();
+            m_WorldPlacementTarget = m_WorldPlacement?.CaptureTarget(personId);
+        }
 
         void LaunchWorldPlacementOnExit()
         {
             var target = m_WorldPlacementTarget;
             m_WorldPlacementTarget = null;
             // Only a successfully generated, retained result has a live target. Opening a collection entry does not.
-            if (!m_ModelCreated || m_CurrentEntry == null || target == null || m_ModelRoot == null) return;
-            m_WorldPlacement?.TryLaunch(target, m_ModelMesh, m_Photo, m_ModelRoot.transform.localRotation);
+            if (target == null) return;
+            if (m_ModelCreated && m_CurrentEntry != null && m_ModelRoot != null)
+                m_WorldPlacement?.TryLaunch(target, m_ModelMesh, m_Photo, m_ModelRoot.transform.localRotation);
+            target.ReleasePhoto();
         }
     }
 }

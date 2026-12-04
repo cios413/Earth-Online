@@ -186,7 +186,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: c8c0b9c9bef87554181fcb35703bfe44, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 06a9a45187dfefd4dae235386e068306, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -231,7 +231,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 184, y: -374}
+  m_AnchoredPosition: {x: 251, y: -456}
   m_SizeDelta: {x: 1512, y: 1512}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &4441713826485083234
@@ -527,7 +527,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 21b3a14a9da7b1a48ab43fe4f8c36de7, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6f0dca30c164b0b42b3375e14c8134c9, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -827,7 +827,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: c39e808cfc18d3f41993188e805d4c74, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 17cb9b72777b6b243bc2ea4d491f169c, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1145,7 +1145,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: bb0276e1aabefda4996a68918b43bec5, type: 3}
+  m_Sprite: {fileID: 21300000, guid: fae7d1ae287bab84fa436855f8ee381a, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1502,7 +1502,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Retry Loading Save"
+  m_Text: Retry Loading Save
 --- !u!1 &3003169156273612899
 GameObject:
   m_ObjectHideFlags: 0
@@ -1715,7 +1715,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: f193e73b4a504ee4eafd4227644dd848, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 2e628d3bda187d549bbbef0b66115fe8, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -1882,7 +1882,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Log Out"
+  m_Text: Log Out
 --- !u!1 &3539162341571143168
 GameObject:
   m_ObjectHideFlags: 0
@@ -2252,7 +2252,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 72463301a5f4e974d95d6b39e825a426, type: 3}
+  m_Sprite: {fileID: 21300000, guid: ca2745a948558b64ca0ce525eedaae81, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2417,8 +2417,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: 231, y: -970}
-  m_SizeDelta: {x: 780, y: 55}
+  m_AnchoredPosition: {x: 113.99995, y: -945}
+  m_SizeDelta: {x: 546, y: 67.2963}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &4518927110898829201
 CanvasRenderer:
@@ -2450,10 +2450,10 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 10102, guid: 0000000000000000e000000000000000, type: 0}
-    m_FontSize: 26
+    m_FontSize: 28
     m_FontStyle: 0
     m_BestFit: 0
-    m_MinSize: 10
+    m_MinSize: 2
     m_MaxSize: 40
     m_Alignment: 0
     m_AlignByGeometry: 0
@@ -2461,7 +2461,8 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "Password must include uppercase, lowercase, digits, and symbols."
+  m_Text: Min. 8 characters, must contain uppercase, lowercase letters, numbers and
+    symbols
 --- !u!1 &4339663659756194001
 GameObject:
   m_ObjectHideFlags: 0
@@ -2603,7 +2604,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: c7bf0df6718dcea419b7fe5699a1f205, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5ce050ce116dc6849b0ceb6f40090d79, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2833,7 +2834,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: bb9c396eb5d294e43991be9aa6d338d3, type: 3}
+  m_Sprite: {fileID: 21300000, guid: f8c7caa99fda6754fbddc53035bf2df4, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -2908,7 +2909,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 7227a98ece44e5f45b48c66fed3afa94, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 5c1c16af5414a3d4d8475591301a3c25, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2996,7 +2997,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "No account? Register now"
+  m_Text: No account? Register now
 --- !u!1 &5574792194484226143
 GameObject:
   m_ObjectHideFlags: 0
@@ -3063,7 +3064,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 677867f0c2c9be7478d822b7c7c9238a, type: 3}
+  m_Sprite: {fileID: 21300000, guid: b66399f26b218ac44b635258d88af985, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -3210,7 +3211,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &5404126160211245212
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3394,7 +3395,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Back to Login"
+  m_Text: Back to Login
 --- !u!1 &6001628629915671280
 GameObject:
   m_ObjectHideFlags: 0
@@ -3635,7 +3636,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &4653348431434416191
 RectTransform:
   m_ObjectHideFlags: 0
@@ -3974,7 +3975,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &8132793070020026453
 RectTransform:
   m_ObjectHideFlags: 0
@@ -4023,6 +4024,8 @@ MonoBehaviour:
   m_BackButton: {fileID: 1999227103088714760}
   m_PasswordEye: {fileID: 3889936301688416542}
   m_ConfirmEye: {fileID: 7164993543834317795}
+  m_UsernameError: {fileID: 0}
+  m_PasswordHint: {fileID: 0}
 --- !u!1 &7933642620944132692
 GameObject:
   m_ObjectHideFlags: 0

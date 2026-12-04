@@ -20,7 +20,10 @@ namespace EarthOL.BodyThrow
         readonly HashSet<int> m_Active = new HashSet<int>();
         readonly HashSet<int> m_Selected = new HashSet<int>();
         readonly HashSet<int> m_Displayed = new HashSet<int>();
+        readonly List<CartoonGravestone> m_Gravestones = new List<CartoonGravestone>();
+        Button m_ClearGravestonesButton;
         public event System.Action<int> PersonStickerDisplayed;
+        public event System.Action Cleared;
         readonly Dictionary<int,JellySkeletonPalette> m_Palettes = new Dictionary<int,JellySkeletonPalette>();
         readonly Dictionary<int, Sprite> m_HeadArtworks = new Dictionary<int, Sprite>();
         readonly Dictionary<int, bool> m_HideSkeletons = new Dictionary<int, bool>();
@@ -95,6 +98,59 @@ namespace EarthOL.BodyThrow
         }
         public JellySkeletonPalette PaletteFor(int id) => m_Palettes[id];
 
+        public void ShowGravestone(int id)
+        {
+            if (!m_Rigs.TryGetValue(id, out var rig) || rig == null) return;
+            var gravestone = rig.CreateGravestone(m_CanvasRect);
+            if (gravestone != null) m_Gravestones.Add(gravestone);
+            if (m_ClearGravestonesButton != null) m_ClearGravestonesButton.transform.SetAsLastSibling();
+        }
+
+        public void SetGravestoneControlsVisible(bool visible)
+        {
+            if (m_ClearGravestonesButton != null) m_ClearGravestonesButton.gameObject.SetActive(visible);
+        }
+
+        public void ClearGravestones()
+        {
+            foreach (var gravestone in m_Gravestones)
+                if (gravestone != null) DestroyOwned(gravestone.gameObject);
+            m_Gravestones.Clear();
+            Cleared?.Invoke();
+        }
+
+        void BuildClearGravestonesButton()
+        {
+            EarthOL.Account.AccountUIBuilder.EnsureEventSystem();
+            var buttonObject = new GameObject("ClearGravestonesButton", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+            var buttonRect = (RectTransform)buttonObject.transform;
+            buttonRect.SetParent(m_CanvasRect, false);
+            buttonRect.anchorMin = buttonRect.anchorMax = new Vector2(1f, .5f);
+            buttonRect.pivot = new Vector2(1f, .5f);
+            buttonRect.anchoredPosition = new Vector2(-21f, 0f);
+            buttonRect.sizeDelta = new Vector2(88f, 88f);
+            var image = buttonObject.GetComponent<Image>();
+            image.color = new Color(.60f, .23f, .27f, .96f);
+            var button = buttonObject.GetComponent<Button>();
+            button.targetGraphic = image;
+            button.onClick.AddListener(ClearGravestones);
+            m_ClearGravestonesButton = button;
+            var labelObject = new GameObject("Label", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+            var labelRect = (RectTransform)labelObject.transform;
+            labelRect.SetParent(buttonRect, false);
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
+            var label = labelObject.GetComponent<Text>();
+            label.text = "Clear";
+            label.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
+            label.fontSize = 24;
+            label.color = Color.white;
+            label.alignment = TextAnchor.MiddleCenter;
+            buttonObject.SetActive(false);
+        }
+
+
         public void DeactivatePerson(int id)
         {
             m_Displayed.Remove(id);
@@ -122,6 +178,7 @@ namespace EarthOL.BodyThrow
             scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
             scaler.matchWidthOrHeight = 0.5f;
             m_CanvasRect = (RectTransform)canvasObject.transform;
+            BuildClearGravestonesButton();
             m_BodySprite = LoadArtwork("SingleBone");
             m_HeadSprite = LoadArtwork("Skull");
             m_TorsoSprite = LoadArtwork("RibcagePelvis");
@@ -235,6 +292,7 @@ namespace EarthOL.BodyThrow
 
         void OnDestroy()
         {
+            ClearGravestones();
             ClearSelection();
             foreach(var sprite in m_OwnedSprites)if(sprite!=null)DestroyOwned(sprite);
             if (m_Canvas != null) DestroyOwned(m_Canvas.gameObject);

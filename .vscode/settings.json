@@ -51,5 +51,5 @@
         "temp/": true,
         "Temp/": true
     },
-    "dotnet.defaultSolution": "Earth-Online.sln"
+    "dotnet.defaultSolution": "Earth-Online-Li.sln"
 }

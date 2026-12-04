@@ -117,7 +117,7 @@ MonoBehaviour:
     m_SelectedTrigger: Selected
     m_DisabledTrigger: Disabled
   m_Interactable: 1
-  m_TargetGraphic: {fileID: 0}
+  m_TargetGraphic: {fileID: 4922379085697474966}
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
@@ -731,7 +731,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "Log Out"
+  m_Text: Log Out
 --- !u!1 &2185050102078276886
 GameObject:
   m_ObjectHideFlags: 0
@@ -845,7 +845,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5f31"
+  m_Text: Low
 --- !u!1 &2875627041546331711
 GameObject:
   m_ObjectHideFlags: 0
@@ -1034,7 +1034,7 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: d1ff1b0f285bb834f8c13bb45c9e9315, type: 3}
-    m_FontSize: 66
+    m_FontSize: 60
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 6
@@ -1045,7 +1045,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u4e2d"
+  m_Text: Medium
 --- !u!1 &3105784301501180285
 GameObject:
   m_ObjectHideFlags: 0
@@ -1172,8 +1172,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 657, y: -221}
-  m_SizeDelta: {x: 250, y: 92}
+  m_AnchoredPosition: {x: 657, y: -264}
+  m_SizeDelta: {x: 250, y: 134.87}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &4216676970625701403
 CanvasRenderer:
@@ -1293,8 +1293,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 367, y: -220.99997}
-  m_SizeDelta: {x: 250, y: 92}
+  m_AnchoredPosition: {x: 367, y: -264.00003}
+  m_SizeDelta: {x: 250, y: 134.87}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &108279372123530432
 CanvasRenderer:
@@ -1456,7 +1456,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 1
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "Player"
+  m_Text: Player
 --- !u!1 &3833683759386166673
 GameObject:
   m_ObjectHideFlags: 0
@@ -1526,7 +1526,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: 92eb815dd66bb8f469da087b839490aa, type: 3}
+  m_Sprite: {fileID: 21300000, guid: c3dd73f1d1fc77f4ba027909c3d8054b, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1614,7 +1614,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "\u5f3a"
+  m_Text: High
 --- !u!1 &3975058719044339798
 GameObject:
   m_ObjectHideFlags: 0
@@ -1726,8 +1726,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 73, y: -221}
-  m_SizeDelta: {x: 250, y: 92}
+  m_AnchoredPosition: {x: 73, y: -264}
+  m_SizeDelta: {x: 250, y: 134.8731}
   m_Pivot: {x: 0, y: 1}
 --- !u!222 &944739649216439505
 CanvasRenderer:
@@ -1889,7 +1889,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "Combat Intensity"
+  m_Text: Combat Intensity
 --- !u!1 &4864913449925038999
 GameObject:
   m_ObjectHideFlags: 0
@@ -2144,6 +2144,10 @@ MonoBehaviour:
   - {fileID: 3227404654863880523}
   - {fileID: 8959664643997777451}
   - {fileID: 853780909005010328}
+  m_VibrationButton: {fileID: 0}
+  m_VibrationLabel: {fileID: 0}
+  m_LanguageButton: {fileID: 0}
+  m_LanguageLabel: {fileID: 0}
 --- !u!1 &6193633533073358207
 GameObject:
   m_ObjectHideFlags: 0
@@ -2222,7 +2226,9 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
     m_LineSpacing: 1
-  m_Text: "\u6682\u65e0\u622a\u56fe\n\u70b9\u51fbAR\u754c\u9762\u53f3\u4e0a\u89d2\u76f8\u673a\u6309\u94ae\u622a\u56fe"
+  m_Text: 'No screenshots yet
+
+    Tap the camera button to capture'
 --- !u!1 &6764979383878945934
 GameObject:
   m_ObjectHideFlags: 0

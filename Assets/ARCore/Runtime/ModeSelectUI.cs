@@ -78,16 +78,15 @@ namespace EarthOL.ARCore
             profileRect.anchorMin = new Vector2(1f, 1f);
             profileRect.anchorMax = new Vector2(1f, 1f);
             profileRect.pivot = new Vector2(1f, 1f);
-            profileRect.anchoredPosition = new Vector2(-21f, -21f);
+            profileRect.anchoredPosition = new Vector2(-48f, -48f);
             profileRect.sizeDelta = new Vector2(96f, 96f);
-            // 背景：与战斗/自由 HUD 顶部按钮同色
+            // 背景去掉（透明，只留图标）
             var bgImage = profileGo.AddComponent<Image>();
-            bgImage.color = new Color(.68f, .75f, .82f);
+            bgImage.color = new Color(1f, 1f, 1f, 0f);
             var iconGo = new GameObject("Icon", typeof(RectTransform));
             iconGo.transform.SetParent(profileGo.transform, false);
             var iconImage = iconGo.AddComponent<Image>();
-            var personSprite = EarthOL.Profile.ProfileArt.LoadSprite("UI/_profile/person_icon",
-                () => EarthOL.Profile.ProfileArt.PersonIcon(128, new Color(.608f, .302f, 1f, 1f), Color.white));
+            var personSprite = EarthOL.Account.AccountUIBuilder.LoadUISprite("50");
             if (personSprite != null) { iconImage.sprite = personSprite; iconImage.preserveAspect = true; iconImage.color = Color.white; }
             else iconImage.color = new Color(1f, 1f, 1f, .2f);
             iconImage.raycastTarget = false;
@@ -107,8 +106,13 @@ namespace EarthOL.ARCore
             m_Hint = root.Find("Hint")?.GetComponent<Text>();
             if (m_Hint != null) return;
             m_Hint = EarthOL.Account.AccountUIBuilder.CreateText(root, "Hint",
-                LocalizationManager.T("Tap to select mode"), 34, Cream, TextAnchor.MiddleCenter);
-            EarthOL.Account.AccountUIBuilder.PlaceTopCenter((RectTransform)m_Hint.transform, -1800f, 1080f, 70f);
+                LocalizationManager.T("Tap to select mode"), 32, Cream, TextAnchor.MiddleCenter);
+            var hintRect = (RectTransform)m_Hint.transform;
+            hintRect.anchorMin = new Vector2(0.1f, 0.45f);
+            hintRect.anchorMax = new Vector2(0.9f, 0.55f);
+            hintRect.pivot = new Vector2(0.5f, 0.5f);
+            hintRect.sizeDelta = Vector2.zero;
+            hintRect.anchoredPosition = new Vector2(0f, -957f);
         }
 
         public void Bind()
@@ -140,12 +144,12 @@ namespace EarthOL.ARCore
                 background.sprite = EarthOL.Account.AccountUIBuilder.LoadUISprite("mode-background") ?? EarthOL.Account.AccountUIBuilder.LoadUISprite("mode-bg");
             foreach (var text in root.GetComponentsInChildren<Text>(true))
                 if (text != m_Hint && LocalizationManager.ToEnglish(text.text) == "Tap to select mode") text.gameObject.SetActive(false);
-            float bottom = 0f;
-            if (m_CombatButton != null) bottom = Mathf.Max(bottom, EarthOL.Account.AccountUIBuilder.BottomFromTop(root, m_CombatButton.transform));
-            if (m_FreeButton != null) bottom = Mathf.Max(bottom, EarthOL.Account.AccountUIBuilder.BottomFromTop(root, m_FreeButton.transform));
-            if (m_Subtitle != null) bottom = Mathf.Max(bottom, EarthOL.Account.AccountUIBuilder.BottomFromTop(root, m_Subtitle.transform));
-            EarthOL.Account.AccountUIBuilder.FormatMessage(m_Hint, 34);
-            EarthOL.Account.AccountUIBuilder.PlaceTopCenter(m_Hint.rectTransform, -(bottom + 64f), Mathf.Max(200f, root.rect.width - 120f), 90f);
+            EarthOL.Account.AccountUIBuilder.FormatMessage(m_Hint, 32);
+            m_Hint.rectTransform.anchorMin = new Vector2(0.1f, 0.45f);
+            m_Hint.rectTransform.anchorMax = new Vector2(0.9f, 0.55f);
+            m_Hint.rectTransform.pivot = new Vector2(0.5f, 0.5f);
+            m_Hint.rectTransform.sizeDelta = Vector2.zero;
+            m_Hint.rectTransform.anchoredPosition = new Vector2(0f, -957f);
             m_Hint.text = LocalizationManager.T("Tap to select mode");
         }
 

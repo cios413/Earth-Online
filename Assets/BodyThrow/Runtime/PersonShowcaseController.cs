@@ -818,7 +818,7 @@ namespace EarthOL.BodyThrow
 
         void CancelPress()
         {
-            m_WorldPlacementTarget = null;
+            ReleaseWorldPlacementTarget();
             ReleasePreviewBuild();
             m_PresentWhenReady = false;
             ResumeRecognitionAfterShowcase();
@@ -830,7 +830,7 @@ namespace EarthOL.BodyThrow
 
         void ClearSession()
         {
-            m_WorldPlacementTarget = null;
+            ReleaseWorldPlacementTarget();
             ReleasePreviewBuild();
             m_PresentWhenReady = false;
             ResumeRecognitionAfterShowcase();

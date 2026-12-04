@@ -69,9 +69,13 @@ namespace EarthOL.ARCore
             m_StickerImage = m_StickerButton.GetComponent<Image>();
             PlaceTopRight((RectTransform)m_StickerButton.transform, 21f, 804f, 91f, 91f);
 
-            m_ShowcaseButton = MakeButton(root, "ShowcaseButton", "Mouse Dried", 20, buttonNormalColor, buttonTextColor, null);
+            m_ShowcaseButton = MakeButton(root, "ShowcaseButton", "", 20, buttonNormalColor, buttonTextColor,
+                EarthOL.Account.AccountUIBuilder.LoadUISprite("65"));
             m_ShowcaseImage = m_ShowcaseButton.GetComponent<Image>();
-            PlaceTopRight((RectTransform)m_ShowcaseButton.transform, 21f, 1027f, 91f, 91f);
+            float showcaseH = 91f * 186f / 138f; // 65.png 138x186，宽度与皮肤按钮一致(91)，高度按比例
+            PlaceTopRight((RectTransform)m_ShowcaseButton.transform, 21f, 1027f, 91f, showcaseH);
+            var showcaseIcon = (RectTransform)m_ShowcaseButton.transform.Find("Icon");
+            if (showcaseIcon != null) { showcaseIcon.offsetMin = Vector2.zero; showcaseIcon.offsetMax = Vector2.zero; }
 
             m_DetectionStatus = EarthOL.Account.AccountUIBuilder.CreateText(root, "DetectionStatus", string.Empty, 22, Color.white, TextAnchor.UpperLeft);
             PlaceTopLeft((RectTransform)m_DetectionStatus.transform, 21f, 100f, 1038f, 32f);
@@ -96,9 +100,32 @@ namespace EarthOL.ARCore
             if (m_ScreenshotButton != null) m_ScreenshotButton.onClick.AddListener(() => ScreenshotClicked?.Invoke());
             if (m_StickerButton != null) m_StickerButton.onClick.AddListener(() => StickerClicked?.Invoke());
             if (m_ShowcaseButton != null) m_ShowcaseButton.onClick.AddListener(() => ShowcaseClicked?.Invoke());
+            ApplyShowcaseButton65();
             // 记住预制体里手动设的颜色（例如透明），未激活时恢复它而非蓝灰
             if (m_StickerImage != null) m_StickerRestColor = m_StickerImage.color;
             if (m_ShowcaseImage != null) m_ShowcaseRestColor = m_ShowcaseImage.color;
+        }
+
+        /// <summary>老鼠干按钮运行时换成 65：宽度与皮肤按钮一致(91)，高度按 65 自身比例，去掉旧文字标签。</summary>
+        void ApplyShowcaseButton65()
+        {
+            if (m_ShowcaseButton == null) return;
+            var rect = (RectTransform)m_ShowcaseButton.transform;
+            rect.sizeDelta = new Vector2(91f, 91f * 186f / 138f);
+            var label = m_ShowcaseButton.transform.Find("Label");
+            if (label != null) label.gameObject.SetActive(false);
+            // 重新生成的预制体已有 Icon 就不重复；旧预制体用按钮背景图放 65
+            if (m_ShowcaseButton.transform.Find("Icon") != null) return;
+            if (m_ShowcaseImage != null)
+            {
+                var sprite = EarthOL.Account.AccountUIBuilder.LoadUISprite("65");
+                if (sprite != null)
+                {
+                    m_ShowcaseImage.sprite = sprite;
+                    m_ShowcaseImage.preserveAspect = true;
+                    m_ShowcaseImage.color = Color.white;
+                }
+            }
         }
 
         public void Show()

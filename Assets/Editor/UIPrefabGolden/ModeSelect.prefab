@@ -1,4 +1,4 @@
-%YAML 1.1
+﻿%YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
 --- !u!1 &3968043007676495848
 GameObject:
@@ -364,7 +364,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 21300000, guid: b0924e5666e435545872f9e1fa8f5488, type: 3}
+  m_Sprite: {fileID: 21300000, guid: 6cb12473db802984888fd107f03a099e, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -408,8 +408,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: 212, y: 40}
-  m_SizeDelta: {x: -371.4043, y: 118.328}
+  m_AnchoredPosition: {x: 231, y: 0}
+  m_SizeDelta: {x: -351.4948, y: 168.1294}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &9125813386476937498
 CanvasRenderer:
@@ -441,18 +441,18 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: d1ff1b0f285bb834f8c13bb45c9e9315, type: 3}
-    m_FontSize: 85
+    m_FontSize: 92
     m_FontStyle: 1
     m_BestFit: 0
-    m_MinSize: 10
-    m_MaxSize: 85
+    m_MinSize: 9
+    m_MaxSize: 95
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Free"
+  m_Text: Free
 --- !u!1 &5884539021085069698
 GameObject:
   m_ObjectHideFlags: 0
@@ -487,7 +487,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -15.21}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 50, y: 907}
+  m_AnchoredPosition: {x: 229.75, y: 840.31}
   m_SizeDelta: {x: 360.5032, y: 220.6176}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &9093937996292643176
@@ -562,8 +562,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 1, y: 0}
-  m_AnchoredPosition: {x: -221, y: 22}
-  m_SizeDelta: {x: -394.133, y: 111.36}
+  m_AnchoredPosition: {x: -161.27022, y: 22}
+  m_SizeDelta: {x: -274.6734, y: 177.7265}
   m_Pivot: {x: 0.5, y: 0}
 --- !u!222 &8293047805815446266
 CanvasRenderer:
@@ -595,18 +595,18 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: d1ff1b0f285bb834f8c13bb45c9e9315, type: 3}
-    m_FontSize: 85
+    m_FontSize: 92
     m_FontStyle: 1
     m_BestFit: 0
     m_MinSize: 7
-    m_MaxSize: 85
+    m_MaxSize: 92
     m_Alignment: 4
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1
-  m_Text: "Combat"
+  m_Text: Combat
 --- !u!1 &6506831179082451010
 GameObject:
   m_ObjectHideFlags: 0
@@ -781,6 +781,7 @@ MonoBehaviour:
   m_CombatButton: {fileID: 8478363689258385352}
   m_FreeButton: {fileID: 1614878898023311884}
   m_Subtitle: {fileID: 0}
+  m_Hint: {fileID: 0}
   m_ProfileButton: {fileID: 0}
 --- !u!1 &7051308935293133565
 GameObject:
@@ -856,8 +857,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -176, y: -0.000011444}
-  m_SizeDelta: {x: 548.0298, y: 532.0278}
+  m_AnchoredPosition: {x: -137.9965, y: 21.7121}
+  m_SizeDelta: {x: 610.0369, y: 586.7398}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &1569248327765594491
 CanvasRenderer:
@@ -931,8 +932,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 1}
   m_AnchorMax: {x: 0.5, y: 1}
-  m_AnchoredPosition: {x: -0.000018358, y: -359}
-  m_SizeDelta: {x: 1080, y: 110}
+  m_AnchoredPosition: {x: 50.72391, y: -348}
+  m_SizeDelta: {x: 978.5522, y: 110}
   m_Pivot: {x: 0.5, y: 1}
 --- !u!222 &2556575460668107585
 CanvasRenderer:
@@ -964,15 +965,15 @@ MonoBehaviour:
       m_Calls: []
   m_FontData:
     m_Font: {fileID: 12800000, guid: d1ff1b0f285bb834f8c13bb45c9e9315, type: 3}
-    m_FontSize: 156
+    m_FontSize: 150
     m_FontStyle: 0
     m_BestFit: 0
     m_MinSize: 10
     m_MaxSize: 176
-    m_Alignment: 4
+    m_Alignment: 3
     m_AlignByGeometry: 0
     m_RichText: 1
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 1
-    m_LineSpacing: 1
-  m_Text: "\u6a21\u5f0fSelect"
+    m_LineSpacing: 0.79
+  m_Text: "MODE\n     SELECT"
